@@ -13,6 +13,8 @@ export const metadata: Metadata = {
   },
   description:
     "Apunta tus décimos y participaciones de la Lotería de Navidad y de El Niño. El día del sorteo te decimos cuánto has ganado.",
+  // Name under the icon on an iPhone home screen.
+  appleWebApp: { capable: true, title: "Lotería", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
