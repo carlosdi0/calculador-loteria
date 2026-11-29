@@ -1,4 +1,6 @@
 // Usage: node scripts/screenshots.mjs <outDir>
+// Covers every route: / (home), /numeros (add and edit), /cuenta (account and sharing),
+// /compartido and /privacidad, in a phone and a desktop viewport.
 // Needs a server on BASE_URL (default :3121) and, for the login dialog, a
 // second one on CLOUD_URL (default :3122) started with NEXT_PUBLIC_ACCOUNTS_ENABLED=true (account routes are faked).
 import { mkdir } from "node:fs/promises";
@@ -66,8 +68,12 @@ async function addTicket(page, { number, participation, note }) {
 async function mainFlow(browser, viewport) {
   const page = await newPage(browser, viewport, BASE_URL);
   await page.goto("/");
-  await expectVisible(page.getByRole("heading", { name: "Añadir un número" }), "add form");
+  await expectVisible(page.getByRole("link", { name: "Apuntar mis números" }), "empty home with link to /numeros");
   await shot(page, viewport, "a-empty");
+
+  await page.goto("/numeros");
+  await expectVisible(page.getByRole("heading", { name: "Añadir un número" }), "add form");
+  await shot(page, viewport, "a2-numbers-empty");
 
   await addTicket(page, { number: "79432" });
   await addTicket(page, { number: "48", participation: "5", note: "Peña del bar" });
@@ -85,6 +91,11 @@ async function mainFlow(browser, viewport) {
   await expectVisible(page.getByRole("button", { name: "Sí, quitar" }), "remove confirmation");
   await shot(page, viewport, "c2-confirm-remove");
 
+  await page.goto("/");
+  await expectVisible(page.locator(".numero", { hasText: "00048" }), "00048 in the read-only home list");
+  if ((await page.getByRole("button", { name: /^Quitar/ }).count()) > 0) throw new Error("Home list is not read-only");
+  await shot(page, viewport, "c3-home-with-numbers");
+
   await page.getByRole("button", { name: "Ver un ejemplo con el sorteo de 2025" }).click();
   await expectVisible(page.getByRole("button", { name: "Salir del ejemplo" }), "demo banner");
   await expectVisible(page.getByText("Lista oficial"), "official badge in demo");
@@ -100,7 +111,9 @@ async function mainFlow(browser, viewport) {
 async function loginFlow(browser, viewport) {
   const page = await newPage(browser, viewport, CLOUD_URL);
   await installFakeBackend(page.context(), { signedIn: false });
-  await page.goto("/");
+  await page.goto("/cuenta");
+  await expectVisible(page.getByText("Nadie más puede verlos"), "guest account text");
+  await shot(page, viewport, "f0-account-guest");
   await page.getByRole("button", { name: "Guardar en mi cuenta", exact: true }).click();
   await expectVisible(page.getByRole("button", { name: "Continuar con Google" }), "login dialog");
   await shot(page, viewport, "f1-login-email");
@@ -200,6 +213,12 @@ async function signedInFlow(browser, viewport) {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: CLOUD_URL });
   await installFakeBackend(page.context(), { signedIn: true });
   await page.goto("/");
+  await expectVisible(page.locator(".numero", { hasText: "79432" }), "signed-in tickets on home");
+  await shot(page, viewport, "k-home-signed-in");
+  await page.goto("/numeros");
+  await expectVisible(page.getByRole("button", { name: /^Quitar/ }), "signed-in tickets with actions on /numeros");
+  await shot(page, viewport, "l-numbers-signed-in");
+  await page.goto("/cuenta");
   await expectVisible(page.getByText("persona@example.com"), "signed-in email");
   await expectVisible(page.getByRole("button", { name: "Compartir mis números" }), "share button (off)");
   await shot(page, viewport, "g1-signed-in-share-off");
@@ -252,7 +271,7 @@ async function sharedFlow(browser, viewport) {
 
 async function noCloudCheck(browser) {
   const page = await newPage(browser, VIEWPORTS[0], BASE_URL);
-  await page.goto("/");
+  await page.goto("/cuenta");
   await expectVisible(page.getByText("Nadie más puede verlos"), "guest account text");
   if ((await page.getByRole("button", { name: "Guardar en mi cuenta", exact: true }).count()) > 0) {
     throw new Error("Login button visible although cloud is unavailable");

@@ -3,6 +3,8 @@
 // Needs DATABASE_URL to read the pending email code and to remove the test users.
 // The server must run with the real .env.local (accounts enabled). Creates a throwaway
 // user without email by calling the sign-up route from the page, and always removes it.
+// Routes: tickets are added and edited on /numeros, the account and sharing live on /cuenta,
+// the read-only summary lives on /. The steps go to each route with page.goto.
 import { createHash } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { chromium } from "playwright-core";
@@ -80,6 +82,7 @@ async function startSampler(page) {
     const read = () => ({
       dialog: Boolean(document.querySelector("dialog[open]")),
       signedIn: document.body.innerText.includes("Has entrado como"),
+      path: location.pathname,
       numbers: document.querySelectorAll(".numero").length,
       alerts: [...document.querySelectorAll('[role="alert"], .error, .aviso-error')].map((e) => e.textContent.trim()).filter(Boolean),
       loadingText: document.body.innerText.includes("Cargando tus números"),
@@ -105,7 +108,7 @@ async function stopSampler(page, title) {
   console.log(`--- what the person saw: ${title}`);
   samples.forEach((x) =>
     console.log(
-      `  +${String(x.at).padStart(5)} ms  dialog=${x.dialog} signedIn=${x.signedIn} numbers=${x.numbers} loading=${x.loadingText} alerts=${JSON.stringify(x.alerts)}`,
+      `  +${String(x.at).padStart(5)} ms  ${x.path} dialog=${x.dialog} signedIn=${x.signedIn} numbers=${x.numbers} loading=${x.loadingText} alerts=${JSON.stringify(x.alerts)}`,
     ),
   );
   return samples;
@@ -142,7 +145,7 @@ async function main(browser) {
   const signOutTimeline = timeline(page);
 
   await step("guest: add a décimo through the form, it lands in localStorage", async () => {
-    await page.goto("/");
+    await page.goto("/numeros");
     await seen(page.getByRole("heading", { name: "Añadir un número" }));
     await addTicket(page, { number: "12345" });
     expectTrue(await deviceHolds(page, "12345"), "number not in localStorage");
@@ -163,20 +166,23 @@ async function main(browser) {
     expectTrue(status === 200, `sign-up status ${status}`);
   });
 
-  await step("reload: account card shows the email and the import notice", async () => {
-    await page.reload();
+  await step("reload on /cuenta: account card shows the email and the import notice, /numeros lists the number", async () => {
+    await page.goto("/cuenta");
     await seen(page.getByText("Has entrado como"));
     await seen(page.getByText(EMAIL));
     await seen(page.getByText("Hemos guardado en tu cuenta el número que tenías en este dispositivo."));
-    await seen(page.locator(".numero", { hasText: "12345" }));
     expectTrue(!(await deviceHolds(page, "12345")), "number still in localStorage");
+    await page.goto("/numeros");
+    await seen(page.locator(".numero", { hasText: "12345" }));
   });
 
   await step("reload again: session restored by cookie, number still listed, no notice", async () => {
-    await page.reload();
+    await page.goto("/cuenta");
     await seen(page.getByText(EMAIL));
+    expectTrue((await page.getByText("Hemos guardado en tu cuenta").count()) === 0, "import notice shown again on /cuenta");
+    await page.goto("/numeros");
     await seen(page.locator(".numero", { hasText: "12345" }));
-    expectTrue((await page.getByText("Hemos guardado en tu cuenta").count()) === 0, "import notice shown again");
+    expectTrue((await page.getByText("Hemos guardado en tu cuenta").count()) === 0, "import notice shown again on /numeros");
   });
 
   await step("add a participación with a note", async () => {
@@ -205,6 +211,7 @@ async function main(browser) {
 
   let link = "";
   await step("share: press the button and read the link", async () => {
+    await page.goto("/cuenta");
     await page.getByRole("button", { name: "Compartir mis números" }).click();
     await seen(page.getByRole("button", { name: "Copiar enlace" }));
     link = await page.inputValue("#enlace-compartir");
@@ -239,7 +246,7 @@ async function main(browser) {
   console.log("--- second tab, sign out in tab 1");
   const tab2 = await ctx.newPage();
   watch(tab2, "tab2");
-  await tab2.goto("/");
+  await tab2.goto("/cuenta");
   await seen(tab2.getByText(EMAIL));
   await page.bringToFront();
   await startSampler(page);
@@ -279,14 +286,18 @@ async function main(browser) {
     await seen(page.getByText("No se puede deshacer"));
     await page.getByRole("button", { name: "Sí, borrar todo" }).click();
     await seen(page.getByText("Tus números se guardan solo en este dispositivo"));
-    expectTrue((await page.locator(".numero").count()) === 0, "list not empty after deleting the account");
     expectTrue((await page.getByText("sigue registrada").count()) === 0, "account reported as still registered");
+    await page.goto("/numeros");
+    await seen(page.getByText("Aquí aparecerán los números que apuntes."));
+    expectTrue((await page.locator(".numero").count()) === 0, "list not empty after deleting the account");
   });
 
   await step("after reload the app stays guest with an empty list", async () => {
-    await page.reload();
+    await page.goto("/cuenta");
     await seen(page.getByText("Tus números se guardan solo en este dispositivo"));
     expectTrue((await page.getByText(EMAIL).count()) === 0, "still signed in");
+    await page.goto("/numeros");
+    await seen(page.getByText("Aquí aparecerán los números que apuntes."));
     expectTrue((await page.locator(".numero").count()) === 0, "list not empty");
   });
   await ctx.close();
@@ -297,7 +308,7 @@ async function main(browser) {
     watch(p, "login");
     const sent = [];
     p.on("request", (r) => /email-otp|sign-in/.test(r.url()) && sent.push(r.url()));
-    await p.goto("/");
+    await p.goto("/cuenta");
     await p.getByRole("button", { name: "Guardar en mi cuenta", exact: true }).click();
     await p.fill("#login-email", "persona@sinpunto");
     await p.getByRole("button", { name: "Enviar código" }).click();
@@ -316,8 +327,9 @@ async function otpFlow(browser) {
   let code = null;
 
   await step("otp: guest adds a décimo, opens the dialog and asks for a code", async () => {
-    await page.goto("/");
+    await page.goto("/numeros");
     await addTicket(page, { number: "54321" });
+    await page.goto("/cuenta");
     await page.getByRole("button", { name: "Guardar en mi cuenta", exact: true }).click();
     await page.fill("#login-email", email);
     await page.getByRole("button", { name: "Enviar código" }).click();
@@ -353,6 +365,8 @@ async function otpFlow(browser) {
       await gone(page.locator("dialog[open]"));
       await seen(page.getByText(email));
       await seen(page.getByText("Hemos guardado en tu cuenta el número que tenías en este dispositivo."));
+      // The list lives on /numeros: go there through the menu (no reload) to check what the person sees.
+      await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Mis números" }).click();
       await seen(page.locator(".numero", { hasText: "54321" }));
       await page.waitForTimeout(2500);
       const samples = await stopSampler(page, "sign in with the emailed code (no reload)");
@@ -361,7 +375,7 @@ async function otpFlow(browser) {
       const closed = samples.findIndex((x) => !x.dialog);
       const afterClose = samples.slice(closed);
       const sawError = afterClose.some((x) => x.alerts.length > 0);
-      const sawEmpty = afterClose.some((x) => x.signedIn && x.numbers === 0 && !x.loadingText);
+      const sawEmpty = afterClose.some((x) => x.path === "/numeros" && x.numbers === 0 && !x.loadingText);
       console.log(`INFO after the dialog closed: error visible=${sawError}, empty list while signed in=${sawEmpty}`);
       expectTrue(!sawError, `an error was visible after sign-in: ${JSON.stringify(afterClose.flatMap((x) => x.alerts))}`);
       expectTrue(!sawEmpty, "the list was empty for a moment after sign-in");
@@ -371,21 +385,25 @@ async function otpFlow(browser) {
     await step("otp: after a reload the same state", async () => {
       await startSampler(page).catch(() => {});
       tl.reset();
-      await page.reload();
+      await page.goto("/cuenta"); // full page load while signed in, as a reload would be
       await startSampler(page);
       await seen(page.getByText(email));
-      await seen(page.locator(".numero", { hasText: "54321" }));
       await page.waitForTimeout(2000);
       const samples = await stopSampler(page, "reload while signed in with the OTP account");
       tl.print("reload while signed in with the OTP account");
       const alerts = samples.flatMap((x) => x.alerts);
       expectTrue(alerts.length === 0, `alert visible after reload: ${JSON.stringify(alerts)}`);
+      await page.goto("/numeros");
+      await seen(page.locator(".numero", { hasText: "54321" }));
     });
 
     await step("otp: delete the account through the UI", async () => {
+      await page.goto("/cuenta");
       await page.getByRole("button", { name: "Borrar mi cuenta y mis números" }).click();
       await page.getByRole("button", { name: "Sí, borrar todo" }).click();
       await seen(page.getByText("Tus números se guardan solo en este dispositivo"));
+      await page.goto("/numeros");
+      await seen(page.getByText("Aquí aparecerán los números que apuntes."));
       expectTrue((await page.locator(".numero").count()) === 0, "list not empty after deleting");
     });
   }
