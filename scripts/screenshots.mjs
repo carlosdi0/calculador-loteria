@@ -54,6 +54,16 @@ async function newPage(browser, viewport, baseURL) {
   return page;
 }
 
+/** On a phone the add form lives in a sheet behind the floating button. True if it had to be opened. */
+async function openAddForm(page) {
+  const opener = page.getByRole("button", { name: "Añadir número" });
+  await expectVisible(page.locator("#numero, .flotante").first(), "add form or its floating button");
+  const inSheet = await opener.isVisible();
+  if (inSheet) await opener.click();
+  await expectVisible(page.getByRole("heading", { name: "Añadir un número" }), "add form");
+  return inSheet;
+}
+
 async function addTicket(page, { number, participation, note }) {
   await page.fill("#numero", number);
   if (participation) {
@@ -72,14 +82,17 @@ async function mainFlow(browser, viewport) {
   await shot(page, viewport, "a-empty");
 
   await page.goto("/numeros");
-  await expectVisible(page.getByRole("heading", { name: "Añadir un número" }), "add form");
+  await expectVisible(page.getByText("Aquí aparecerán los números que apuntes."), "empty list");
   await shot(page, viewport, "a2-numbers-empty");
 
+  const inSheet = await openAddForm(page);
+  if (inSheet) await shot(page, viewport, "a3-add-sheet");
   await addTicket(page, { number: "79432" });
   await addTicket(page, { number: "48", participation: "5", note: "Peña del bar" });
   await page.getByRole("button", { name: "Añadir", exact: true }).click();
   await expectVisible(page.getByRole("alert").filter({ hasText: "5 cifras" }), "validation error");
   await shot(page, viewport, "b-added");
+  if (inSheet) await page.locator(".hoja-cerrar").click();
 
   await page.reload();
   await expectVisible(page.locator(".numero", { hasText: "00048" }), "00048 after reload");
@@ -87,13 +100,16 @@ async function mainFlow(browser, viewport) {
   await expectVisible(page.getByText("Peña del bar"), "note after reload");
   await shot(page, viewport, "c-reloaded");
 
-  await page.getByRole("button", { name: /^Quitar/ }).first().click();
+  await page.getByRole("button", { name: "Editar el 79432" }).click();
+  await expectVisible(page.getByRole("button", { name: "Guardar cambios" }), "edit sheet");
+  await shot(page, viewport, "c1-edit-sheet");
+  await page.getByRole("button", { name: "Quitar este número" }).click();
   await expectVisible(page.getByRole("button", { name: "Sí, quitar" }), "remove confirmation");
   await shot(page, viewport, "c2-confirm-remove");
 
   await page.goto("/");
   await expectVisible(page.locator(".numero", { hasText: "00048" }), "00048 in the read-only home list");
-  if ((await page.getByRole("button", { name: /^Quitar/ }).count()) > 0) throw new Error("Home list is not read-only");
+  if ((await page.getByRole("button", { name: /^Editar/ }).count()) > 0) throw new Error("Home list is not read-only");
   await shot(page, viewport, "c3-home-with-numbers");
 
   await page.getByRole("button", { name: "Ver un ejemplo con el sorteo de 2025" }).click();
@@ -216,7 +232,7 @@ async function signedInFlow(browser, viewport) {
   await expectVisible(page.locator(".numero", { hasText: "79432" }), "signed-in tickets on home");
   await shot(page, viewport, "k-home-signed-in");
   await page.goto("/numeros");
-  await expectVisible(page.getByRole("button", { name: /^Quitar/ }), "signed-in tickets with actions on /numeros");
+  await expectVisible(page.getByRole("button", { name: /^Editar/ }).first(), "signed-in tickets with actions on /numeros");
   await shot(page, viewport, "l-numbers-signed-in");
   await page.goto("/cuenta");
   await expectVisible(page.getByText("persona@example.com"), "signed-in email");
@@ -250,7 +266,7 @@ async function sharedFlow(browser, viewport) {
   await expectVisible(valid.getByText("Estás viendo los números que alguien ha compartido contigo"), "shared banner");
   await expectVisible(valid.locator(".numero", { hasText: "79432" }), "shared ticket");
   if ((await valid.locator(".numero").count()) !== 3) throw new Error("Expected 3 shared tickets");
-  if ((await valid.getByRole("button", { name: /Quitar|Añadir/ }).count()) > 0) throw new Error("Shared page is not read-only");
+  if ((await valid.getByRole("button", { name: /Editar|Añadir/ }).count()) > 0) throw new Error("Shared page is not read-only");
   await shot(valid, viewport, "h-shared-valid");
   await valid.context().close();
 

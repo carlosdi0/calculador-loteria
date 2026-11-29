@@ -119,7 +119,11 @@ async function newContext(browser) {
 }
 
 async function addTicket(page, { number, participation, note }) {
-  await page.getByRole("button", { name: "Añadir", exact: true }).waitFor({ state: "visible", timeout: TIMEOUT });
+  // On a phone the form lives in a sheet behind the floating button.
+  const opener = page.getByRole("button", { name: "Añadir número" });
+  await page.locator("#numero, .flotante").first().waitFor({ state: "visible", timeout: TIMEOUT });
+  const inSheet = await opener.isVisible();
+  if (inSheet) await opener.click();
   await page.fill("#numero", number);
   if (participation) {
     await page.getByLabel("Participación", { exact: true }).check({ force: true });
@@ -128,6 +132,8 @@ async function addTicket(page, { number, participation, note }) {
   if (note) await page.fill("#nota", note);
   await page.getByRole("button", { name: "Añadir", exact: true }).click();
   await seen(page.locator(".numero", { hasText: number.padStart(5, "0") }));
+  await seen(page.getByText(`Añadido el ${number.padStart(5, "0")}. Puedes apuntar otro.`));
+  if (inSheet) await page.locator(".hoja-cerrar").click();
 }
 
 const deviceHolds = (page, text) =>
@@ -146,7 +152,7 @@ async function main(browser) {
 
   await step("guest: add a décimo through the form, it lands in localStorage", async () => {
     await page.goto("/numeros");
-    await seen(page.getByRole("heading", { name: "Añadir un número" }));
+    await seen(page.getByRole("button", { name: "Añadir número" }));
     await addTicket(page, { number: "12345" });
     expectTrue(await deviceHolds(page, "12345"), "number not in localStorage");
   });
@@ -190,23 +196,36 @@ async function main(browser) {
     await seen(page.getByText("Peña", { exact: true }));
   });
 
-  await step("edit the note", async () => {
-    await page.getByRole("button", { name: /Cambiar la nota del 00048/ }).click();
-    await page.fill('input[aria-label="Nota del 00048"]', "Peña del bar");
-    await page.getByRole("button", { name: "Guardar nota" }).click();
+  await step("edit the note in the sheet", async () => {
+    await page.getByRole("button", { name: "Editar el 00048" }).click();
+    await seen(page.getByRole("heading", { name: "Cambiar el 00048" }));
+    await page.fill("#editar-nota", "Peña del bar");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await gone(page.getByRole("heading", { name: "Cambiar el 00048" }));
     await seen(page.getByText("Peña del bar", { exact: true }));
     await page.reload();
     await seen(page.getByText("Peña del bar", { exact: true }));
   });
 
-  await step("remove 12345 with the confirmation", async () => {
-    const row = page.locator("li", { hasText: "12345" });
-    await row.getByRole("button", { name: /^Quitar/ }).click();
-    await page.getByRole("button", { name: "Sí, quitar" }).click();
+  await step("change the number of a ticket already written down", async () => {
+    await page.getByRole("button", { name: "Editar el 12345" }).click();
+    await page.fill("#editar-numero", "54321");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await seen(page.locator(".numero", { hasText: "54321" }));
     await gone(page.locator(".numero", { hasText: "12345" }));
     await page.reload();
+    await seen(page.locator(".numero", { hasText: "54321" }));
+    expectTrue((await page.locator(".numero", { hasText: "12345" }).count()) === 0, "old number came back");
+  });
+
+  await step("remove 54321 from the sheet, with the confirmation", async () => {
+    await page.getByRole("button", { name: "Editar el 54321" }).click();
+    await page.getByRole("button", { name: "Quitar este número" }).click();
+    await page.getByRole("button", { name: "Sí, quitar" }).click();
+    await gone(page.locator(".numero", { hasText: "54321" }));
+    await page.reload();
     await seen(page.locator(".numero", { hasText: "00048" }));
-    expectTrue((await page.locator(".numero", { hasText: "12345" }).count()) === 0, "removed number came back");
+    expectTrue((await page.locator(".numero", { hasText: "54321" }).count()) === 0, "removed number came back");
   });
 
   let link = "";
@@ -225,8 +244,8 @@ async function main(browser) {
     await other.goto(link);
     await seen(other.getByText("Estás viendo los números que alguien ha compartido contigo"));
     await seen(other.locator(".numero", { hasText: "00048" }));
-    expectTrue((await other.locator(".numero", { hasText: "12345" }).count()) === 0, "removed number visible in share");
-    expectTrue((await other.getByRole("button", { name: /Quitar|Añadir|Guardar nota/ }).count()) === 0, "page is not read-only");
+    expectTrue((await other.locator(".numero", { hasText: "54321" }).count()) === 0, "removed number visible in share");
+    expectTrue((await other.getByRole("button", { name: /Editar|Añadir/ }).count()) === 0, "page is not read-only");
     expectTrue((await fresh.cookies()).length === 0, "fresh context received cookies");
     await fresh.close();
   });
