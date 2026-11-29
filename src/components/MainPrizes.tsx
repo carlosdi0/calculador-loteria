@@ -1,0 +1,62 @@
+import type { DrawResultsState } from "@/lib/contracts";
+import type { DrawId } from "@/lib/domain/types";
+import { formatEuros } from "@/lib/draws/format";
+import { MAIN_PRIZE_TIERS } from "@/lib/draws/mainPrizes";
+
+interface Props {
+  draw: DrawId;
+  results: DrawResultsState;
+  /** Numbers of the person, to mark the ones that got a main prize. */
+  ownNumbers: ReadonlySet<string>;
+}
+
+/** The big prizes of the draw: what they pay before the draw, the numbers once they come out. */
+export function MainPrizes({ draw, results, ownNumbers }: Props) {
+  const phase = results.status?.phase;
+  const hasResults = phase === "in_progress" || phase === "finished";
+
+  return (
+    <section className="tarjeta premios" aria-labelledby="premios-titulo">
+      <h2 id="premios-titulo">{hasResults ? "Números premiados" : "Premios principales"}</h2>
+      <p className="ayuda">
+        {hasResults
+          ? phase === "in_progress"
+            ? "Los premios grandes, según van saliendo."
+            : "Los premios grandes del sorteo."
+          : "El día del sorteo verás aquí los números premiados."}
+      </p>
+      <ul className="premios-lista">
+        {MAIN_PRIZE_TIERS[draw].map((tier) => {
+          const numbers = results.mainPrizes.filter((prize) => prize.tierId === tier.id);
+          const pending = tier.count - numbers.length;
+          return (
+            <li key={tier.id} className={tier.count > 1 ? "varios" : undefined}>
+              <p className="premio-nombre">
+                <strong>{tier.label}</strong>
+                <span>
+                  {formatEuros(tier.perDecimoCents)} al décimo
+                  {!hasResults && tier.count > 1 && ` · ${tier.count} números`}
+                </span>
+              </p>
+              {hasResults && (
+                <p className="premio-numeros">
+                  {numbers.map(({ number }) => (
+                    <span key={number} className={ownNumbers.has(number) ? "bola mia" : "bola"}>
+                      {number}
+                      {ownNumbers.has(number) && <small>¡Lo tienes!</small>}
+                    </span>
+                  ))}
+                  {pending > 0 && phase === "in_progress" && (
+                    <span className="pendiente">
+                      {numbers.length === 0 ? "Aún no ha salido" : pending === 1 ? "Falta 1" : `Faltan ${pending}`}
+                    </span>
+                  )}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

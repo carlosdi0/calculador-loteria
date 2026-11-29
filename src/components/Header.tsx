@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MainNav } from "./MainNav";
 
 const APP_NAME = "Calculador de Lotería";
 
@@ -15,26 +16,29 @@ interface Props {
   /** Page title. Without it the app name is the heading (home and shared list). */
   title?: string;
   tagline: string;
+  /** False on pages opened by someone who is not the owner of the list. */
+  nav?: boolean;
 }
 
-export function Header({ title, tagline }: Props) {
+export function Header({ title, tagline, nav = true }: Props) {
   return (
     <header className="hero">
       <div className="hero-dentro">
-        {title ? (
-          <>
-            <Link className="marca marca-enlace" href="/">
+        <div className="hero-barra">
+          {title ? (
+            <Link className="marca" href="/">
               <Emblem />
               {APP_NAME}
             </Link>
-            <h1>{title}</h1>
-          </>
-        ) : (
-          <h1 className="marca">
-            <Emblem />
-            {APP_NAME}
-          </h1>
-        )}
+          ) : (
+            <h1 className="marca">
+              <Emblem />
+              {APP_NAME}
+            </h1>
+          )}
+          {nav && <MainNav />}
+        </div>
+        {title && <h1 className="hero-titulo">{title}</h1>}
         <p>{tagline}</p>
       </div>
     </header>

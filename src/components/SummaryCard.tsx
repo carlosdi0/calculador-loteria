@@ -12,8 +12,6 @@ interface Props {
   results: DrawResultsState;
   tickets: Ticket[];
   demo?: boolean;
-  /** False on read-only lists: there is no form to point at. */
-  canAdd?: boolean;
   onShowDemo?: () => void;
 }
 
@@ -53,7 +51,7 @@ function Countdown({ info, now }: Pick<Props, "info" | "now">) {
   );
 }
 
-export function SummaryCard({ info, now, results, tickets, demo = false, canAdd = false, onShowDemo }: Props) {
+export function SummaryCard({ info, now, results, tickets, demo = false, onShowDemo }: Props) {
   const phase = currentPhase(info, now, results);
   const status = results.status;
   const hasResults = phase === "in_progress" || phase === "finished";
@@ -78,7 +76,7 @@ export function SummaryCard({ info, now, results, tickets, demo = false, canAdd 
           <>
             <span className={`estado estado-${badgeClass}`}>{badge}</span>
             {tickets.length === 0 ? (
-              <p className="grande">{canAdd ? "Añade tus números" : "No hay números apuntados"}</p>
+              <p className="grande">No hay números apuntados</p>
             ) : hasWinner ? (
               <>
                 <p className="tocado">¡Te ha tocado!</p>
@@ -99,12 +97,12 @@ export function SummaryCard({ info, now, results, tickets, demo = false, canAdd 
             <p className="sorteo">
               {info.label}: {formatDate(drawDate)}, a las {formatTime(drawDate)}.
             </p>
-            {tickets.length > 0 ? (
+            {tickets.length > 0 && (
               <p>
-                Llevas jugados <strong>{formatEuros(totals.played)}</strong>. Vuelve ese día para ver si te ha tocado.
+                Juegas <strong>{formatEuros(totals.played)}</strong> en{" "}
+                <strong>{tickets.length === 1 ? "1 número" : `${tickets.length} números`}</strong>. Vuelve ese día
+                para ver si te ha tocado.
               </p>
-            ) : (
-              canAdd && <p>Empieza añadiendo tu primer número.</p>
             )}
             <p className="ayuda">
               El día del sorteo los resultados pueden tardar entre 5 y 15 minutos en aparecer aquí.
@@ -124,7 +122,6 @@ export function SummaryCard({ info, now, results, tickets, demo = false, canAdd 
           </p>
         )}
 
-        {hasResults && tickets.length === 0 && canAdd && <p>Te decimos al momento si te ha tocado.</p>}
         {hasResults && tickets.length > 0 && (
           <dl className="cuentas">
             <dt>Has jugado</dt>

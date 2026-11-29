@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="pagina pagina-estrecha">
+    <div className="pagina pagina-estrecha con-menu">
       <Header title="Privacidad" tagline="Lo que guardamos, dónde y cómo borrarlo. Sin letra pequeña." />
       <main className="contenido">
 

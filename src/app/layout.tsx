@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces } from "next/font/google";
+import { Figtree } from "next/font/google";
 import { AppProviders } from "@/providers/AppProviders";
 import "./globals.css";
 
 // Self-hosted at build time: the browser makes no request to Google.
-const display = Fraunces({ subsets: ["latin"], variable: "--fuente-titulo", display: "swap" });
+const appFont = Figtree({ subsets: ["latin"], variable: "--fuente-app", display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -18,6 +18,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Lets the bottom menu reach under the home indicator of an iPhone.
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#0e3a2d" },
     { media: "(prefers-color-scheme: dark)", color: "#0c2f25" },
@@ -26,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={display.variable}>
+    <html lang="es" className={appFont.variable}>
       <body>
         <AppProviders>{children}</AppProviders>
       </body>

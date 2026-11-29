@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function SharedPage() {
   return (
     <div className="pagina">
-      <Header tagline="Números compartidos contigo. Solo puedes mirarlos." />
+      <Header tagline="Números compartidos contigo. Solo puedes mirarlos." nav={false} />
       <main className="contenido">
         <SharedView />
       </main>

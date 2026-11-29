@@ -28,8 +28,7 @@
   --foco: #7a5800;
   --sombra: 0 1px 2px rgb(70 50 20 / 0.06), 0 8px 24px rgb(70 50 20 / 0.07);
   --sombra-papel: drop-shadow(0 1px 1px rgb(70 50 20 / 0.14)) drop-shadow(0 6px 12px rgb(70 50 20 / 0.07));
-  /* Always with lining-nums and never tabular-nums: together the font falls back to old-style figures. */
-  --fuente-numeros: var(--fuente-titulo), Georgia, 'Times New Roman', serif;
+  --fuente: var(--fuente-app), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light;
 }
 
@@ -74,7 +73,7 @@ body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--fuente);
   font-size: 18px;
   line-height: 1.5;
   overflow-wrap: break-word;
@@ -98,11 +97,10 @@ button {
 
 h2 {
   margin: 0 0 12px;
-  font-family: var(--fuente-numeros);
-  font-size: 1.35rem;
-  font-weight: 650;
+  font-size: 1.3rem;
+  font-weight: 800;
   line-height: 1.2;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 /* Page frame */
@@ -130,31 +128,34 @@ h2 {
   color: var(--marca-texto);
 }
 
-.hero h1 {
-  margin: 0;
-  font-family: var(--fuente-numeros);
-  font-size: clamp(1.75rem, 5vw, 2.6rem);
-  font-weight: 650;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
-}
-
-.hero p {
-  margin: 10px 0 0;
-  max-width: 44ch;
-  color: var(--marca-suave);
+.hero-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
 }
 
 .marca {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin: 0;
+  color: var(--marca-texto);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+
+a.marca {
+  min-height: 48px;
 }
 
 .emblema {
   flex: none;
-  width: 40px;
-  height: 28px;
+  width: 36px;
+  height: 25px;
   fill: var(--oro-claro);
 }
 
@@ -165,17 +166,65 @@ h2 {
   stroke-dasharray: 3 3;
 }
 
-.marca-enlace {
-  display: inline-flex;
-  min-height: 48px;
+.hero-titulo {
+  margin: 18px 0 0;
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.hero p {
+  margin: 10px 0 0;
+  max-width: 44ch;
   color: var(--marca-suave);
-  font-weight: 600;
+}
+
+/* Menu: a bar at the bottom on a phone, links in the header on a wide screen */
+.menu {
+  --foco: var(--oro-claro);
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0;
+  display: flex;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: var(--marca);
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.menu a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 4px;
+  border-radius: 12px;
+  color: var(--marca-suave);
+  font-size: 0.95rem;
+  font-weight: 650;
   text-decoration: none;
 }
 
-.marca-enlace .emblema {
-  width: 28px;
-  height: 20px;
+.menu a[aria-current='page'] {
+  background: rgb(255 255 255 / 0.14);
+  color: var(--marca-texto);
+}
+
+.menu svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.con-menu {
+  padding-bottom: calc(69px + env(safe-area-inset-bottom));
 }
 
 /* The first blocks sit on top of the brand band */
@@ -238,7 +287,7 @@ h2 {
   color: var(--marca-fuerte);
 }
 
-.aviso-ejemplo {
+.aviso {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -251,8 +300,8 @@ h2 {
   font-size: 1rem;
 }
 
-.aviso-ejemplo button,
-.aviso-ejemplo a {
+.aviso button,
+.aviso a {
   border: 0;
   background: none;
   text-decoration: underline;
@@ -306,11 +355,10 @@ h2 {
 }
 
 .grande {
-  font-family: var(--fuente-numeros);
   font-size: 1.6rem;
-  font-weight: 650;
+  font-weight: 800;
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .contador {
@@ -318,7 +366,6 @@ h2 {
   align-items: baseline;
   justify-content: center;
   gap: 10px;
-  font-family: inherit;
   font-size: 1.2rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -326,12 +373,11 @@ h2 {
 }
 
 .contador strong {
-  font-family: var(--fuente-numeros);
-  font-size: clamp(4.25rem, 20vw, 5.5rem);
-  font-weight: 700;
+  font-size: clamp(4.5rem, 20vw, 5.75rem);
+  font-weight: 800;
   line-height: 0.85;
-  letter-spacing: -0.03em;
-  font-variant-numeric: lining-nums;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
   color: var(--tinta-fuerte);
 }
 
@@ -350,13 +396,12 @@ h2 {
 }
 
 .cifra {
-  font-family: var(--fuente-numeros);
   font-size: clamp(2.5rem, 12vw, 3.5rem);
-  font-weight: 750;
+  font-weight: 800;
   color: var(--oro-texto);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   line-height: 1.05;
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: tabular-nums;
 }
 
 .estado {
@@ -447,11 +492,25 @@ h2 {
 }
 
 /* List of numbers: each one is a paper ticket */
+.lista-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-height: 48px;
+  margin-bottom: 10px;
+}
+
+.lista-cabecera .boton-secundario {
+  margin-top: 0;
+}
+
 .lista-titulo {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 8px 0 12px;
+  margin: 0;
 }
 
 .lista-cuenta {
@@ -463,7 +522,6 @@ h2 {
   border-radius: 99px;
   background: var(--seleccion);
   color: var(--seleccion-texto);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: 0;
@@ -531,12 +589,11 @@ h2 {
 }
 
 .numero {
-  font-family: var(--fuente-numeros);
   font-size: 2.2rem;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.1;
-  letter-spacing: 0.08em;
-  font-variant-numeric: lining-nums;
+  letter-spacing: 0.07em;
+  font-variant-numeric: tabular-nums;
 }
 
 .detalle {
@@ -612,13 +669,103 @@ h2 {
   margin: 0;
 }
 
-.vacio .vacio-numero {
-  font-family: var(--fuente-numeros);
-  font-size: 2.4rem;
-  font-weight: 700;
+.vacio .boton-principal {
+  margin-top: 18px;
+}
+
+/* Main prizes of the draw */
+.premios .ayuda {
+  margin: -6px 0 4px;
+}
+
+.premios-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.premios-lista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.premios-lista p {
+  margin: 0;
+}
+
+.premio-nombre {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.premio-nombre span {
+  color: var(--suave);
+  font-size: 1rem;
+}
+
+.premio-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Prizes with several numbers: the numbers get their own line */
+.premios-lista li.varios {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.varios .premio-numeros {
+  justify-content: flex-start;
+  margin-left: 0;
+}
+
+.bola {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--fondo);
+  font-size: 1.25rem;
+  font-weight: 800;
   line-height: 1.2;
-  letter-spacing: 0.14em;
-  opacity: 0.35;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bola.mia {
+  background: var(--oro-fondo);
+  box-shadow: inset 0 0 0 2px var(--oro);
+}
+
+.bola small {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--verde);
+}
+
+.pendiente {
+  align-self: center;
+  color: var(--suave);
+  font-size: 1rem;
+}
+
+.vacio .vacio-numero {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  opacity: 0.3;
 }
 
 .solo-lectores {
@@ -720,12 +867,11 @@ h2 {
   min-height: 76px;
   /* Balances the trailing letter-spacing so the digits look centred */
   padding-left: calc(14px + 0.28em);
-  font-family: var(--fuente-numeros);
   font-size: 2.4rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.28em;
   text-align: center;
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: tabular-nums;
 }
 
 .input-numero::placeholder {
@@ -818,15 +964,13 @@ h2 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-family: var(--fuente-numeros);
   font-size: 2.2rem;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.05;
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: tabular-nums;
 }
 
 .contador-valor small {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 1rem;
   font-weight: 400;
   color: var(--suave);
@@ -941,8 +1085,32 @@ button:disabled {
 .enlace-boton {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   text-decoration: none;
   color: var(--texto);
+}
+
+.boton-principal.enlace-boton {
+  padding: 0 28px;
+  color: var(--acento-texto);
+}
+
+.enlace-suelto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--texto);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+.donde {
+  margin: 12px 4px 0;
+}
+
+.donde a {
+  color: var(--texto);
+  font-weight: 650;
 }
 
 .enlace {
@@ -1133,23 +1301,33 @@ button:disabled {
     max-width: 420px;
   }
 
+  .marca {
+    font-size: 1.5rem;
+  }
+
   .tablero {
-    grid-template-columns: minmax(0, 1fr) 400px;
-    grid-template-areas:
-      'resumen form'
-      'lista form'
-      'extra form';
-    grid-template-rows: auto auto 1fr;
     align-items: start;
     gap: 24px 28px;
   }
 
-  .tablero-solo {
-    grid-template-columns: minmax(0, 1fr);
+  /* Home: summary and tickets on the left, the prizes of the draw on the right */
+  .tablero-inicio {
+    grid-template-columns: minmax(0, 1fr) 380px;
     grid-template-areas:
-      'resumen'
-      'lista'
-      'extra';
+      'resumen lateral'
+      'lista lateral';
+    grid-template-rows: auto 1fr;
+  }
+
+  /* My numbers: the form on the left, what is already written down on the right */
+  .tablero-numeros {
+    grid-template-columns: 420px minmax(0, 1fr);
+    grid-template-areas: 'form lista';
+  }
+
+  /* The form card starts on the brand band; the list title must start below it */
+  .tablero-numeros .zona-lista {
+    padding-top: 40px;
   }
 
   .zona-resumen {
@@ -1164,8 +1342,30 @@ button:disabled {
     grid-area: lista;
   }
 
-  .zona-extra {
-    grid-area: extra;
+  .zona-lateral {
+    grid-area: lateral;
+  }
+
+  /* The menu moves up into the header */
+  .menu {
+    position: static;
+    padding: 0;
+    gap: 4px;
+    background: none;
+    border: 0;
+  }
+
+  .menu a {
+    flex: none;
+    flex-direction: row;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 1rem;
+  }
+
+  .con-menu {
+    padding-bottom: 0;
   }
 
   .pie-dentro {
