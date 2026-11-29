@@ -62,6 +62,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
           title="Números compartidos"
           tickets={visible}
           results={results}
+          winnersFirst
           empty={
             <div className="vacio">
               <p>No hay números apuntados para este sorteo.</p>

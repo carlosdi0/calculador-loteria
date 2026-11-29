@@ -527,134 +527,211 @@ a.marca {
   letter-spacing: 0;
 }
 
-.lista {
+/* The numbers as a table: columns when there is room, two lines per number when there is not */
+.zona-lista {
+  container-type: inline-size;
+}
+
+.tabla {
+  padding: 0;
+  overflow: hidden;
+}
+
+.tabla-cabeza {
+  display: none;
+}
+
+.tabla-filas {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.tabla-filas li {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-  gap: 14px;
-}
-
-.decimo {
-  display: flex;
-  min-width: 0;
-  filter: var(--sombra-papel);
-}
-
-.decimo-papel {
-  --corte: 60px;
-  --muesca: 9px;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--tarjeta);
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1px var(--borde);
-  /* Two bites at the ends of the tear line */
-  -webkit-mask:
-    radial-gradient(circle var(--muesca) at 0 calc(100% - var(--corte)), #0000 calc(var(--muesca) - 0.5px), #000 var(--muesca)) left / 51% 100% no-repeat,
-    radial-gradient(circle var(--muesca) at 100% calc(100% - var(--corte)), #0000 calc(var(--muesca) - 0.5px), #000 var(--muesca)) right / 51% 100% no-repeat;
-  mask:
-    radial-gradient(circle var(--muesca) at 0 calc(100% - var(--corte)), #0000 calc(var(--muesca) - 0.5px), #000 var(--muesca)) left / 51% 100% no-repeat,
-    radial-gradient(circle var(--muesca) at 100% calc(100% - var(--corte)), #0000 calc(var(--muesca) - 0.5px), #000 var(--muesca)) right / 51% 100% no-repeat;
-}
-
-.decimo-cuerpo {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 18px 20px 12px;
-}
-
-.decimo-resguardo {
-  flex: none;
-  height: var(--corte);
-  display: flex;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'numero premio'
+    'detalle accion';
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 8px 0 20px;
-  border-top: 2px dashed var(--borde);
+  gap: 0 12px;
+  min-height: 70px;
+  padding: 10px 12px 10px 18px;
+  border-top: 1px solid var(--borde);
 }
 
-.fila-cabeza {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+.tabla-filas li:first-child {
+  border-top: 0;
+}
+
+/* Nothing to show beside the number: the edit button takes both lines */
+.tabla.con-accion:not(.con-premio) li {
+  grid-template-areas:
+    'numero accion'
+    'detalle accion';
 }
 
 .numero {
-  font-size: 2.2rem;
+  grid-area: numero;
+  font-size: 1.6rem;
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 0.07em;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 
 .detalle {
-  margin: 0;
+  grid-area: detalle;
+  display: flex;
   min-width: 0;
   color: var(--suave);
-  font-weight: 600;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.nota-fija {
-  margin: 0;
-  padding: 10px 0;
-  overflow-wrap: anywhere;
+.juegas {
+  flex: none;
+}
+
+.nota-celda {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--texto);
+}
+
+.nota-celda:not(.vacia)::before {
+  content: '·';
+  margin: 0 6px;
+  color: var(--suave);
 }
 
 .premio {
+  grid-area: premio;
   text-align: right;
   color: var(--suave);
   font-weight: 600;
+  white-space: nowrap;
 }
 
-.premiado .decimo-papel {
+.premio small {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.tabla-filas li.premiado {
   background: var(--oro-fondo);
-  box-shadow: inset 0 0 0 2px var(--oro);
-}
-
-.premiado .decimo-resguardo {
-  border-top-color: var(--oro);
+  box-shadow: inset 5px 0 0 var(--oro);
 }
 
 .premiado .premio {
   color: var(--verde);
   font-weight: 800;
-  font-size: 1.25rem;
+  font-size: 1.15rem;
 }
 
-.premio small {
-  display: block;
-  font-size: 1rem;
-  font-weight: 400;
-  color: var(--suave);
-}
-
-.borrar {
-  flex: none;
+.editar {
+  grid-area: accion;
+  justify-self: end;
   min-height: 48px;
-  padding: 0 12px;
+  padding: 0 8px;
   border: 0;
   border-radius: 10px;
   background: none;
-  color: var(--rojo);
+  color: var(--texto);
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.borrar:hover {
+.editar:hover {
   background: var(--fondo);
+}
+
+.tabla-pie {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 12px 18px;
+  border-top: 1px solid var(--borde);
+  background: var(--fondo);
+  color: var(--suave);
+}
+
+.tabla-pie strong {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+@container (min-width: 620px) {
+  .tabla {
+    --columnas: 7.5rem 11.5rem minmax(0, 1fr);
+  }
+
+  .tabla.con-premio {
+    --columnas: 7.5rem 11.5rem minmax(0, 1fr) 10.5rem;
+  }
+
+  .tabla.con-accion {
+    --columnas: 7.5rem 11.5rem minmax(0, 1fr) 5rem;
+  }
+
+  .tabla.con-premio.con-accion {
+    --columnas: 7.5rem 11.5rem minmax(0, 1fr) 10.5rem 5rem;
+  }
+
+  .tabla .tabla-cabeza,
+  .tabla .tabla-filas li {
+    display: grid;
+    grid-template-columns: var(--columnas);
+    grid-template-areas: none;
+    align-items: center;
+    gap: 0 16px;
+    padding: 0 12px 0 22px;
+  }
+
+  .tabla-cabeza {
+    min-height: 46px;
+    border-bottom: 1px solid var(--borde);
+    background: var(--fondo);
+    color: var(--suave);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .tabla-cabeza .premio {
+    font-weight: 700;
+  }
+
+  .tabla .tabla-filas li {
+    min-height: 60px;
+  }
+
+  .tabla-cabeza > *,
+  .tabla-filas li > *,
+  .detalle > * {
+    grid-area: auto;
+  }
+
+  /* Its two parts become two columns */
+  .detalle {
+    display: contents;
+  }
+
+  .juegas {
+    color: var(--suave);
+  }
+
+  .nota-celda:not(.vacia)::before {
+    content: none;
+  }
+
+  .tabla-pie {
+    justify-content: flex-end;
+    padding-inline: 22px;
+  }
 }
 
 .vacio {
@@ -788,48 +865,6 @@ a.marca {
 .confirmar p {
   margin: 0 0 8px;
   font-weight: 600;
-}
-
-/* Editable notes */
-.nota {
-  display: block;
-  max-width: 100%;
-  min-height: 48px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--texto);
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.nota-vacia {
-  color: var(--suave);
-  text-decoration: underline dotted;
-  text-underline-offset: 4px;
-}
-
-.nota-form {
-  width: 100%;
-}
-
-.nota-input {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 2px solid var(--oro-texto);
-  background: var(--fondo);
-  font-size: 1.05rem;
-}
-
-.nota-botones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 /* Add form */
@@ -1011,6 +1046,21 @@ a.marca {
   margin: 12px 0 0;
   color: var(--rojo);
   font-weight: 600;
+}
+
+.hecho {
+  margin: 12px 0 0;
+  color: var(--verde);
+  font-weight: 650;
+}
+
+.hecho:empty {
+  display: none;
+}
+
+.quitar {
+  margin: 12px auto 0;
+  color: var(--rojo);
 }
 
 .aviso-error {
@@ -1226,6 +1276,96 @@ button:disabled {
   margin-top: 16px;
 }
 
+/* Add and edit on a sheet: from the bottom on a phone, in the middle on a wide screen */
+.hoja {
+  padding: 0;
+}
+
+.hoja-dentro {
+  position: relative;
+  padding: 24px 22px;
+}
+
+.hoja h2 {
+  padding-right: 84px;
+}
+
+.hoja .ayuda {
+  margin-bottom: 0;
+}
+
+.hoja-cerrar {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--suave);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.flotante {
+  position: fixed;
+  z-index: 15;
+  right: 16px;
+  bottom: calc(85px + env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 0 24px 0 20px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--acento);
+  color: var(--acento-texto);
+  font-size: 1.1rem;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.3);
+}
+
+.flotante span {
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* Room for the floating button under the last row */
+.tablero-numeros {
+  padding-bottom: 76px;
+}
+
+/* The list title must start below the brand band */
+.tablero-numeros .zona-lista {
+  padding-top: 32px;
+}
+
+@media (max-width: 999px) {
+  .hoja {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    animation: subir 0.22s ease-out;
+  }
+
+  .hoja-dentro {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+
 /* Privacy page */
 .texto-largo h2 {
   margin-bottom: 8px;
@@ -1325,7 +1465,10 @@ button:disabled {
     grid-template-areas: 'form lista';
   }
 
-  /* The form card starts on the brand band; the list title must start below it */
+  .tablero-numeros {
+    padding-bottom: 0;
+  }
+
   .tablero-numeros .zona-lista {
     padding-top: 40px;
   }

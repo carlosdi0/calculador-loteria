@@ -80,6 +80,7 @@ function Home({ now }: { now: number }) {
           title="Tus números"
           tickets={visible}
           results={results}
+          winnersFirst
           headerAction={
             !demo &&
             visible.length > 0 && (

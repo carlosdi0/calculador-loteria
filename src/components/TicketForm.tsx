@@ -2,37 +2,58 @@
 
 import { useRef, useState } from "react";
 import type { ActionResult } from "@/lib/contracts";
-import { DECIMO_CENTS, NOTE_MAX_LENGTH, type TicketInput } from "@/lib/domain/types";
+import { DECIMO_CENTS, NOTE_MAX_LENGTH, type Ticket } from "@/lib/domain/types";
 import { formatEuros } from "@/lib/draws/format";
 import { normalizeTicketNumber } from "@/lib/draws/numbers";
-import { parseEurosToCents } from "./display";
+import { isWholeDecimos, parseEurosToCents } from "./display";
 
 type Kind = "decimo" | "participacion";
 
 const MAX_DECIMOS = 99;
 const MAX_PARTICIPATION_CENTS = 100_000;
 
-interface Props {
-  draw: TicketInput["draw"];
-  year: number;
-  drawLabel: string;
-  /** True while the list is still loading (no place to save yet). */
-  waiting?: boolean;
-  onAdd(input: TicketInput): Promise<ActionResult>;
+export interface TicketValues {
+  number: string;
+  amountCents: number;
+  note: string;
 }
 
-export function TicketForm({ draw, year, drawLabel, waiting = false, onAdd }: Props) {
-  const [number, setNumber] = useState("");
-  const [kind, setKind] = useState<Kind>("decimo");
-  const [count, setCount] = useState(1);
-  const [euros, setEuros] = useState("");
-  const [note, setNote] = useState("");
+interface Props {
+  /** Id of the heading, so a dialog around the form can be named by it. */
+  titleId: string;
+  drawLabel: string;
+  year: number;
+  /** The ticket being changed. Without it the form adds a new one. */
+  editing?: Ticket;
+  /** True while the list is still loading (no place to save yet). */
+  waiting?: boolean;
+  onSubmit(values: TicketValues): Promise<ActionResult>;
+  /** Only when editing. */
+  onRemove?(): Promise<ActionResult>;
+  /** Called after a change or a removal is saved. */
+  onDone?(): void;
+}
+
+const centsToEuros = (cents: number) => String(cents / 100).replace(".", ",");
+
+export function TicketForm({ titleId, drawLabel, year, editing, waiting = false, onSubmit, onRemove, onDone }: Props) {
+  const startsAsDecimo = !editing || isWholeDecimos(editing.amountCents);
+  const [number, setNumber] = useState(editing?.number ?? "");
+  const [kind, setKind] = useState<Kind>(startsAsDecimo ? "decimo" : "participacion");
+  const [count, setCount] = useState(editing && startsAsDecimo ? editing.amountCents / DECIMO_CENTS : 1);
+  const [euros, setEuros] = useState(editing && !startsAsDecimo ? centsToEuros(editing.amountCents) : "");
+  const [note, setNote] = useState(editing?.note ?? "");
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState("");
+  const [busy, setBusy] = useState<"save" | "remove" | null>(null);
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
   const numberRef = useRef<HTMLInputElement>(null);
+  // Two forms can be on screen at once (the add form and the edit dialog): ids must differ.
+  const id = (name: string) => (editing ? `editar-${name}` : name);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    setAdded("");
     const normalized = normalizeTicketNumber(number);
     if (!normalized) return setError("Escribe el número del décimo (5 cifras).");
 
@@ -45,28 +66,42 @@ export function TicketForm({ draw, year, drawLabel, waiting = false, onAdd }: Pr
       amountCents = cents;
     }
 
-    setSaving(true);
+    setBusy("save");
     setError("");
-    const result = await onAdd({ draw, year, number: normalized, amountCents, note: note.trim() });
-    setSaving(false);
+    const result = await onSubmit({ number: normalized, amountCents, note: note.trim() });
+    setBusy(null);
     if (!result.ok) return setError(result.message);
+    if (editing) return onDone?.();
 
     setNumber("");
     setCount(1);
     setEuros("");
     setNote("");
+    setAdded(`Añadido el ${normalized}. Puedes apuntar otro.`);
     numberRef.current?.focus();
   }
 
-  return (
-    <form className="tarjeta formulario" onSubmit={submit} noValidate>
-      <h2>Añadir un número</h2>
-      <p className="ayuda">Se apunta en: {drawLabel} {year}</p>
+  async function remove() {
+    if (!onRemove) return;
+    setBusy("remove");
+    setError("");
+    const result = await onRemove();
+    setBusy(null);
+    if (!result.ok) return setError(result.message);
+    onDone?.();
+  }
 
-      <label htmlFor="numero">Número</label>
+  return (
+    <form className="formulario" onSubmit={submit} noValidate>
+      <h2 id={titleId}>{editing ? `Cambiar el ${editing.number}` : "Añadir un número"}</h2>
+      <p className="ayuda">
+        {editing ? "Apuntado en" : "Se apunta en"}: {drawLabel} {year}
+      </p>
+
+      <label htmlFor={id("numero")}>Número</label>
       <input
         ref={numberRef}
-        id="numero"
+        id={id("numero")}
         className="campo input-numero"
         inputMode="numeric"
         autoComplete="off"
@@ -89,7 +124,7 @@ export function TicketForm({ draw, year, drawLabel, waiting = false, onAdd }: Pr
             <label key={value}>
               <input
                 type="radio"
-                name="tipo"
+                name={id("tipo")}
                 value={value}
                 checked={kind === value}
                 onChange={() => setKind(value)}
@@ -114,7 +149,10 @@ export function TicketForm({ draw, year, drawLabel, waiting = false, onAdd }: Pr
               −
             </button>
             <output className="contador-valor" aria-live="polite">
-              {count} <small>{count === 1 ? "décimo" : "décimos"} · {formatEuros(count * DECIMO_CENTS)}</small>
+              {count}{" "}
+              <small>
+                {count === 1 ? "décimo" : "décimos"} · {formatEuros(count * DECIMO_CENTS)}
+              </small>
             </output>
             <button
               type="button"
@@ -129,10 +167,10 @@ export function TicketForm({ draw, year, drawLabel, waiting = false, onAdd }: Pr
         </>
       ) : (
         <>
-          <label htmlFor="importe">¿Cuántos euros juegas?</label>
+          <label htmlFor={id("importe")}>¿Cuántos euros juegas?</label>
           <div className="input-euros">
             <input
-              id="importe"
+              id={id("importe")}
               className="campo"
               inputMode="decimal"
               autoComplete="off"
@@ -146,11 +184,11 @@ export function TicketForm({ draw, year, drawLabel, waiting = false, onAdd }: Pr
         </>
       )}
 
-      <label htmlFor="nota">
+      <label htmlFor={id("nota")}>
         Nota <span className="opcional">(opcional)</span>
       </label>
       <input
-        id="nota"
+        id={id("nota")}
         className="campo"
         placeholder="Del trabajo, de la peña, del bar…"
         maxLength={NOTE_MAX_LENGTH}
@@ -163,10 +201,41 @@ export function TicketForm({ draw, year, drawLabel, waiting = false, onAdd }: Pr
           {error}
         </p>
       )}
+      <p className="hecho" role="status">
+        {added}
+      </p>
 
-      <button type="submit" className="boton-principal" disabled={saving || waiting}>
-        {saving ? "Añadiendo…" : waiting ? "Un momento…" : "Añadir"}
+      <button type="submit" className="boton-principal" disabled={busy !== null || waiting}>
+        {editing
+          ? busy === "save"
+            ? "Guardando…"
+            : "Guardar cambios"
+          : busy === "save"
+            ? "Añadiendo…"
+            : waiting
+              ? "Un momento…"
+              : "Añadir"}
       </button>
+
+      {editing &&
+        onRemove &&
+        (confirmingRemove ? (
+          <div className="confirmar" role="alertdialog" aria-label={`Quitar el ${editing.number}`}>
+            <p>¿Quitar el {editing.number} de tu lista?</p>
+            <div className="botones">
+              <button type="button" className="boton-peligro" disabled={busy !== null} onClick={() => void remove()}>
+                {busy === "remove" ? "Quitando…" : "Sí, quitar"}
+              </button>
+              <button type="button" className="boton-secundario" onClick={() => setConfirmingRemove(false)}>
+                No, dejarlo
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="enlace quitar" onClick={() => setConfirmingRemove(true)}>
+            Quitar este número
+          </button>
+        ))}
     </form>
   );
 }

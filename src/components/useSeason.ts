@@ -2,17 +2,12 @@
 
 import { useSyncExternalStore } from "react";
 import { useDrawResults } from "@/hooks/useDrawResults";
-import type { ActionResult, DrawResultsState } from "@/lib/contracts";
+import type { DrawResultsState } from "@/lib/contracts";
 import type { DrawId, DrawInfo } from "@/lib/domain/types";
 import { getDrawInfo, getSeasonDraws } from "@/lib/draws/season";
 
 const DAY_MS = 86_400_000;
 export const DEMO_YEAR = 2025;
-
-export interface TicketActions {
-  update(id: string, note: string): Promise<ActionResult>;
-  remove(id: string): Promise<ActionResult>;
-}
 
 // The draw picked in the tabs is kept while moving between screens.
 let chosen: DrawId | null = null;

@@ -1,86 +1,40 @@
-"use client";
-
-import { useState } from "react";
-import type { ActionResult } from "@/lib/contracts";
 import { DECIMO_CENTS, type Ticket, type TicketPrize } from "@/lib/domain/types";
 import { formatEuros } from "@/lib/draws/format";
 import { describeAmount, isWholeDecimos } from "./display";
-import { NoteEditor } from "./NoteEditor";
 
 interface Props {
   ticket: Ticket;
   /** Null while there are no results to judge the ticket. */
   prize: TicketPrize | null;
-  readOnly: boolean;
-  onSaveNote(note: string): Promise<ActionResult>;
-  onRemove(): Promise<ActionResult>;
+  /** True when the table has a prize column. */
+  showPrize: boolean;
+  /** Without it the row is read-only. */
+  onEdit?: () => void;
 }
 
-/** One number, drawn as a paper ticket: number and note above the tear line, what is played below. */
-export function TicketRow({ ticket, prize, readOnly, onSaveNote, onRemove }: Props) {
-  const [confirming, setConfirming] = useState(false);
-  const [removing, setRemoving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function remove() {
-    setRemoving(true);
-    const result = await onRemove();
-    setRemoving(false);
-    if (!result.ok) setError(result.message);
-  }
-
+/** One number as a table row: columns on a wide table, two lines on a narrow one. */
+export function TicketRow({ ticket, prize, showPrize, onEdit }: Props) {
   const won = prize !== null && prize.grossCents > 0;
   const decimos = isWholeDecimos(ticket.amountCents) ? ticket.amountCents / DECIMO_CENTS : 0;
 
   return (
-    <li className={`decimo ${won ? "premiado" : ""}`}>
-      <div className="decimo-papel">
-        <div className="decimo-cuerpo">
-          <div className="fila-cabeza">
-            <span className="numero">{ticket.number}</span>
-            {prize && (
-              <span className="premio">
-                {won ? `+${formatEuros(prize.grossCents)}` : "Sin premio"}
-                {won && decimos > 1 && <small>{formatEuros(prize.grossCents / decimos)} por décimo</small>}
-              </span>
-            )}
-          </div>
-
-          {readOnly ? (
-            ticket.note && <p className="nota-fija">{ticket.note}</p>
-          ) : (
-            <NoteEditor value={ticket.note} numberLabel={ticket.number} onSave={onSaveNote} />
-          )}
-
-          {confirming && (
-            <div className="confirmar" role="alertdialog" aria-label={`Quitar el ${ticket.number}`}>
-              <p>¿Quitar el {ticket.number} de tu lista?</p>
-              <div className="botones">
-                <button type="button" className="boton-peligro" disabled={removing} onClick={remove}>
-                  {removing ? "Quitando…" : "Sí, quitar"}
-                </button>
-                <button type="button" className="boton-secundario" onClick={() => setConfirming(false)}>
-                  No, dejarlo
-                </button>
-              </div>
-            </div>
-          )}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-
-        <div className="decimo-resguardo">
-          <p className="detalle">{describeAmount(ticket.amountCents)}</p>
-          {!readOnly && !confirming && (
-            <button type="button" className="borrar" onClick={() => setConfirming(true)}>
-              Quitar <span className="solo-lectores">el {ticket.number}</span>
-            </button>
-          )}
-        </div>
-      </div>
+    <li className={won ? "premiado" : undefined}>
+      <span className="numero">{ticket.number}</span>
+      <span className="detalle">
+        <span className="juegas">{describeAmount(ticket.amountCents)}</span>
+        {ticket.note ? <span className="nota-celda">{ticket.note}</span> : <span className="nota-celda vacia" />}
+      </span>
+      {showPrize && (
+        <span className="premio">
+          {prize && (won ? `+${formatEuros(prize.grossCents)}` : "Sin premio")}
+          {prize && won && decimos > 1 && <small>{formatEuros(prize.grossCents / decimos)} por décimo</small>}
+        </span>
+      )}
+      {onEdit && (
+        <button type="button" className="editar" onClick={onEdit}>
+          Editar <span className="solo-lectores">el {ticket.number}</span>
+        </button>
+      )}
     </li>
   );
 }
