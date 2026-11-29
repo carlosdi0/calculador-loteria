@@ -127,13 +127,19 @@ cuenta y se borran del dispositivo.
   - **Inicio** (`/`): cuenta atrás y cuánto juegas; el día del sorteo, cuánto
     llevas ganado, tus números con su premio y los premios principales según
     van saliendo.
-  - **Mis números** (`/numeros`): formulario para apuntar (número, décimo o
-    participación, cuántos o cuánto, nota) y la lista para anotar o quitar.
+  - **Mis números** (`/numeros`): la lista de números y el formulario para
+    apuntar (número, décimo o participación, cuántos o cuánto, nota). En
+    pantallas anchas el formulario está al lado de la lista; en móvil se ve
+    primero la lista y un botón flotante abre el formulario en un panel que
+    sube desde abajo. "Editar" abre el mismo formulario con los datos del
+    número para cambiarlo o quitarlo.
   - **Mi cuenta** (`/cuenta`): cuenta opcional, compartir y borrar.
 - El sorteo elegido en las pestañas Navidad / El Niño se mantiene al cambiar
   de pantalla.
 - En pantallas anchas cada pantalla usa dos columnas; en móvil, una.
-- Cada número se dibuja como un décimo de papel con su línea de corte.
+- Los números se listan en una tabla (número, lo que juegas, nota y, el día
+  del sorteo, premio) pensada para leer muchos de un vistazo. En móvil cada
+  fila ocupa dos líneas. Los premiados van resaltados y, en Inicio, primero.
 - Para todas las edades: letra grande sin serifa, contraste alto, botones con
   texto, zonas táctiles de 48 px, castellano llano. La tipografía (Figtree) se
   aloja en la propia web: el navegador no pide nada a Google.

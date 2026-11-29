@@ -26,7 +26,7 @@ servidor que comprueban la sesión en cada petición.
 | Ruta | Qué hace |
 | --- | --- |
 | `/` | Inicio: cuenta atrás o lo ganado, tus números y los premios principales |
-| `/numeros` | Apuntar, anotar y quitar números |
+| `/numeros` | Apuntar, cambiar y quitar números |
 | `/cuenta` | Cuenta opcional y enlace para compartir |
 | `/compartido#<token>` | Vista de solo lectura de una lista compartida |
 | `/privacidad` | Qué se guarda y dónde |
