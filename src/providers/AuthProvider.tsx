@@ -104,6 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await client.signIn.social({
         provider: "google",
         callbackURL: window.location.origin,
+        // Cancelling at Google comes back here with ?error=..., see LOGIN_ERROR_PARAM.
+        errorCallbackURL: `${window.location.origin}/`,
       });
       return error ? { ok: false, message: friendlyAuthError(error) } : { ok: true };
     } catch (error) {
