@@ -315,6 +315,18 @@ a.marca {
   cursor: pointer;
 }
 
+.aviso-neutro {
+  background: var(--tarjeta);
+  border-color: var(--borde);
+  box-shadow: var(--sombra);
+}
+
+.aviso-acciones {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
 /* Board: one column on a phone, list and form side by side on a wide screen */
 .tablero {
   display: grid;
@@ -1307,6 +1319,51 @@ button:disabled {
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Install the app: what it is and, on an iPhone, the steps to follow */
+.instalar p {
+  margin: 8px 0 16px;
+}
+
+.instrucciones {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.instrucciones li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  counter-increment: paso;
+}
+
+.instrucciones li::before {
+  content: counter(paso);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--seleccion);
+  color: var(--seleccion-texto);
+  font-weight: 800;
+}
+
+.icono-compartir {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.28em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .flotante {

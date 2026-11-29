@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useTickets } from "@/hooks/useTickets";
 import { DECIMO_CENTS, type Ticket } from "@/lib/domain/types";
 import { DrawTabs } from "./DrawTabs";
+import { InstallSuggestion } from "./InstallApp";
 import { MainPrizes } from "./MainPrizes";
 import { Notices } from "./Notices";
 import { Ready } from "./Ready";
@@ -74,6 +75,7 @@ function Home({ now }: { now: number }) {
               {results.error}
             </p>
           )}
+          {!demo && <InstallSuggestion />}
         </div>
 
         <TicketList
