@@ -144,6 +144,13 @@ cuenta y se borran del dispositivo.
   texto, zonas táctiles de 48 px, castellano llano. La tipografía (Figtree) se
   aloja en la propia web: el navegador no pide nada a Google.
 - Página `/privacidad` que explica qué se guarda y dónde.
+- Instalable como app (manifest e iconos, pantalla completa). En Inicio hay
+  una sugerencia que se puede descartar para siempre y en Mi cuenta una
+  tarjeta fija. Donde el navegador ofrece su propio diálogo (Chrome, Edge,
+  Android) el botón lo abre; en iPhone y iPad, que no lo tienen, se explican
+  los pasos del menú Compartir. No hay service worker: la app no funciona sin
+  conexión, a cambio de no arriesgar una versión antigua en caché el día del
+  sorteo.
 - "Ver un ejemplo" con Navidad 2025 (fichero incluido en el repo, sin red),
   para comprobar cómo se verá el día.
 

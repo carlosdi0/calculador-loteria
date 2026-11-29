@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AccountSection } from "./AccountSection";
+import { InstallCard } from "./InstallApp";
 import { Notices } from "./Notices";
 import { Ready } from "./Ready";
 
@@ -12,6 +13,7 @@ export function AccountScreen() {
         <>
           <Notices />
           <AccountSection />
+          <InstallCard />
           <p className="centrado">
             <Link className="enlace-suelto" href="/privacidad">
               Qué guardamos y dónde

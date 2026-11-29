@@ -429,10 +429,72 @@ async function otpFlow(browser) {
   await ctx.close();
 }
 
+const IPHONE_AGENT =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+
+async function installFlow(browser) {
+  await step("install: the manifest and its icons are served", async () => {
+    const response = await fetch(`${BASE}/manifest.webmanifest`);
+    expectTrue(response.ok, `manifest status ${response.status}`);
+    const manifest = await response.json();
+    expectTrue(manifest.display === "standalone" && manifest.start_url === "/", "manifest is not an installable app");
+    for (const icon of manifest.icons) {
+      const image = await fetch(new URL(icon.src, BASE));
+      expectTrue(image.ok && image.headers.get("content-type") === "image/png", `icon ${icon.src} not served`);
+    }
+  });
+
+  await step("install: an iPhone gets the steps, and \"Ahora no\" is remembered", async () => {
+    const ctx = await browser.newContext({
+      baseURL: BASE,
+      locale: "es-ES",
+      viewport: { width: 390, height: 844 },
+      userAgent: IPHONE_AGENT,
+      hasTouch: true,
+    });
+    const page = await ctx.newPage();
+    await page.goto("/");
+    await seen(page.getByText("Tenla a mano."));
+    await page.getByRole("button", { name: "Instalar", exact: true }).click();
+    await seen(page.getByText("Añadir a pantalla de inicio"));
+    await page.locator(".hoja-cerrar").click();
+    await page.getByRole("button", { name: "Ahora no" }).click();
+    await gone(page.getByText("Tenla a mano."));
+    await page.reload();
+    await seen(page.getByRole("heading", { name: "Tus números" }));
+    expectTrue((await page.getByText("Tenla a mano.").count()) === 0, "suggestion came back after a reload");
+    await page.goto("/cuenta");
+    await seen(page.getByRole("heading", { name: "Instalar la app" }));
+    await ctx.close();
+  });
+
+  await step("install: a browser with its own dialog gets the button, and no offer means no suggestion", async () => {
+    const ctx = await newContext(browser);
+    const page = await ctx.newPage();
+    await page.goto("/");
+    await seen(page.getByRole("heading", { name: "Tus números" }));
+    expectTrue((await page.getByText("Tenla a mano.").count()) === 0, "suggestion shown although the browser cannot install");
+    await page.evaluate(() => {
+      const offer = new Event("beforeinstallprompt", { cancelable: true });
+      offer.prompt = async () => {
+        window.__asked = true;
+      };
+      offer.userChoice = Promise.resolve({ outcome: "accepted" });
+      window.dispatchEvent(offer);
+    });
+    await page.getByRole("button", { name: "Instalar", exact: true }).click();
+    await page.locator("dialog").getByRole("button", { name: "Instalar", exact: true }).click();
+    await gone(page.getByText("Tenla a mano."));
+    expectTrue(await page.evaluate(() => window.__asked === true), "the browser dialog was not asked for");
+    await ctx.close();
+  });
+}
+
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   await main(browser);
   await otpFlow(browser);
+  await installFlow(browser);
 } catch (error) {
   report(false, "unexpected abort", String(error.message).split("\n")[0]);
 } finally {

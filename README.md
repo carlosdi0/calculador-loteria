@@ -12,6 +12,8 @@ balance frente a lo jugado.
 - **Compartir** (con cuenta): un enlace de solo lectura con tus números. Se
   puede apagar cuando quieras.
 - Durante el sorteo los resultados se actualizan solos cada minuto.
+- **Se puede instalar** en el móvil o el ordenador como una app (necesita
+  conexión: no funciona sin internet).
 - Incluye un ejemplo con los resultados reales de Navidad 2025.
 
 El diseño completo y sus decisiones están en [`docs/PLAN.md`](docs/PLAN.md).
@@ -67,6 +69,13 @@ un servidor en marcha (ver la cabecera del script):
 
 ```bash
 node scripts/screenshots.mjs <carpeta-de-salida>
+```
+
+Los iconos de la app instalable salen de `src/app/icon.svg`. Si lo cambias,
+vuelve a generarlos (necesita Chrome):
+
+```bash
+node scripts/make-icons.mjs
 ```
 
 ## Fuente de premios
