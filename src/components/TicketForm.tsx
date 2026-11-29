@@ -103,19 +103,27 @@ export function TicketForm({ draw, year, drawLabel, waiting = false, onAdd }: Pr
       {kind === "decimo" ? (
         <>
           <span className="etiqueta">¿Cuántos décimos de este número?</span>
-          <output className="contador-valor" aria-live="polite">
-            {count} <small>({formatEuros(count * DECIMO_CENTS)})</small>
-          </output>
-          <div className="botones">
-            <button type="button" className="boton-secundario" onClick={() => setCount((c) => Math.max(1, c - 1))}>
-              − Uno menos
-            </button>
+          <div className="pasos">
             <button
               type="button"
-              className="boton-secundario"
+              className="paso"
+              aria-label="Uno menos"
+              disabled={count <= 1}
+              onClick={() => setCount((c) => Math.max(1, c - 1))}
+            >
+              −
+            </button>
+            <output className="contador-valor" aria-live="polite">
+              {count} <small>{count === 1 ? "décimo" : "décimos"} · {formatEuros(count * DECIMO_CENTS)}</small>
+            </output>
+            <button
+              type="button"
+              className="paso"
+              aria-label="Uno más"
+              disabled={count >= MAX_DECIMOS}
               onClick={() => setCount((c) => Math.min(MAX_DECIMOS, c + 1))}
             >
-              + Uno más
+              +
             </button>
           </div>
         </>

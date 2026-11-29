@@ -38,7 +38,7 @@ export function SharedView() {
   const list = useSharedList(hash === null ? null : readShareToken(hash));
 
   if (now === null || hash === null || list.loading) {
-    return <p className="ayuda centrado" aria-live="polite">Cargando…</p>;
+    return <p className="tarjeta cargando" aria-live="polite">Cargando…</p>;
   }
   if (list.notFound) {
     return (

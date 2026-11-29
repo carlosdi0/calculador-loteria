@@ -18,7 +18,7 @@ export function describeAmount(amountCents: number): string {
     const count = amountCents / DECIMO_CENTS;
     return `${count} ${count === 1 ? "décimo" : "décimos"} · ${formatEuros(amountCents)}`;
   }
-  return `Participación · juegas ${formatEuros(amountCents)}`;
+  return `Participación · ${formatEuros(amountCents)}`;
 }
 
 /** Parses "5", "2,50" or "2.5" euros into cents; null when not a positive amount. */

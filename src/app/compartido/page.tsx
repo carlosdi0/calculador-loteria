@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
 import { SharedView } from "@/components/SharedView";
 
 export const metadata: Metadata = {
@@ -10,13 +11,12 @@ export const metadata: Metadata = {
 
 export default function SharedPage() {
   return (
-    <main className="app">
-      <header className="cabecera">
-        <h1>Calculador de Lotería</h1>
-        <p>Números compartidos contigo. Solo puedes mirarlos.</p>
-      </header>
-      <SharedView />
+    <div className="pagina">
+      <Header tagline="Números compartidos contigo. Solo puedes mirarlos." />
+      <main className="contenido">
+        <SharedView />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

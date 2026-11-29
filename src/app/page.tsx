@@ -4,10 +4,12 @@ import { TicketsApp } from "@/components/TicketsApp";
 
 export default function Home() {
   return (
-    <main className="app">
-      <Header />
-      <TicketsApp />
+    <div className="pagina">
+      <Header tagline="Apunta tus décimos y participaciones. El día del sorteo te decimos cuánto has ganado." />
+      <main className="contenido">
+        <TicketsApp />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

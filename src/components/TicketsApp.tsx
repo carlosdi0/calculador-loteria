@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { useTickets } from "@/hooks/useTickets";
 import { DECIMO_CENTS, type Ticket } from "@/lib/domain/types";
 import { AccountSection } from "./AccountSection";
 import { DEMO_YEAR, SeasonView } from "./SeasonView";
 import { TicketForm } from "./TicketForm";
 import { useNow } from "./useNow";
+
+/** Set by the auth service on the address it returns to when a Google sign-in is cancelled or fails. */
+const LOGIN_ERROR_PARAM = "error";
 
 const demoTicket = (id: string, number: string, amountCents: number, note: string): Ticket => ({
   id,
@@ -25,12 +29,36 @@ const DEMO_TICKETS: Ticket[] = [
   demoTicket("e4", "31415", DECIMO_CENTS, "Lotería de la familia"),
 ];
 
+/** True once when the page was opened by a failed sign-in; the mark is then removed from the address. */
+function useLoginFailed(): [boolean, () => void] {
+  const [failed, setFailed] = useState(() => new URLSearchParams(window.location.search).has(LOGIN_ERROR_PARAM));
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(LOGIN_ERROR_PARAM)) return;
+    url.searchParams.delete(LOGIN_ERROR_PARAM);
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  return [failed, () => setFailed(false)];
+}
+
 function Screen({ now }: { now: number }) {
   const [demo, setDemo] = useState(false);
+  const auth = useAuth();
+  const [loginFailed, dismissLoginFailed] = useLoginFailed();
   const { tickets, loading, error, importedCount, dismissImportNotice, add, update, remove } = useTickets();
 
   const notices = (
     <>
+      {loginFailed && auth.status === "guest" && (
+        <div className="aviso-ejemplo" role="status">
+          <span>No has terminado de entrar con Google. Tus números siguen guardados en este dispositivo.</span>
+          <button type="button" onClick={dismissLoginFailed}>
+            Entendido
+          </button>
+        </div>
+      )}
       {importedCount !== null && (
         <div className="aviso-ejemplo" role="status">
           <span>
@@ -56,41 +84,36 @@ function Screen({ now }: { now: number }) {
     </>
   );
 
+  if (demo) {
+    return <SeasonView now={now} tickets={DEMO_TICKETS} demo top={notices} />;
+  }
+
   return (
     <SeasonView
       now={now}
-      tickets={demo ? DEMO_TICKETS : tickets}
-      demo={demo}
+      tickets={tickets}
       top={notices}
-      actions={demo ? undefined : { update: (id, note) => update(id, { note }), remove }}
-    >
-      {({ draw, info }) =>
-        !demo && (
-          <>
-            {loading && <p className="ayuda centrado">Cargando tus números…</p>}
-            {error && (
-              <p className="aviso-error" role="alert">
-                {error}
-              </p>
-            )}
-            <TicketForm draw={draw} year={info.year} drawLabel={info.label} waiting={loading} onAdd={add} />
-            <AccountSection />
-            <div className="ejemplo-boton">
-              <button
-                type="button"
-                className="boton-secundario"
-                onClick={() => {
-                  setDemo(true);
-                  window.scrollTo({ top: 0 });
-                }}
-              >
-                Ver un ejemplo con el sorteo de 2025
-              </button>
-            </div>
-          </>
-        )
+      actions={{ update: (id, note) => update(id, { note }), remove }}
+      loading={loading}
+      listStatus={
+        <>
+          {loading && <p className="ayuda">Cargando tus números…</p>}
+          {error && (
+            <p className="aviso-error" role="alert">
+              {error}
+            </p>
+          )}
+        </>
       }
-    </SeasonView>
+      form={({ draw, info }) => (
+        <TicketForm draw={draw} year={info.year} drawLabel={info.label} waiting={loading} onAdd={add} />
+      )}
+      below={<AccountSection />}
+      onShowDemo={() => {
+        setDemo(true);
+        window.scrollTo({ top: 0 });
+      }}
+    />
   );
 }
 
@@ -98,7 +121,7 @@ export function TicketsApp() {
   const now = useNow();
   if (now === null) {
     return (
-      <p className="ayuda centrado" aria-live="polite">
+      <p className="tarjeta cargando" aria-live="polite">
         Cargando…
       </p>
     );

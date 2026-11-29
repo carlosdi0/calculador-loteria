@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Header } from "@/components/Header";
 
 export const metadata: Metadata = {
   title: "Privacidad",
@@ -8,11 +9,9 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="app">
-      <header className="cabecera">
-        <h1>Privacidad</h1>
-        <p>Lo que guardamos, dónde y cómo borrarlo. Sin letra pequeña.</p>
-      </header>
+    <div className="pagina pagina-estrecha">
+      <Header title="Privacidad" tagline="Lo que guardamos, dónde y cómo borrarlo. Sin letra pequeña." />
+      <main className="contenido">
 
       <section className="tarjeta texto-largo">
         <h2>Si no tienes cuenta</h2>
@@ -72,11 +71,12 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <p className="pie">
+      <p className="centrado">
         <Link className="boton-secundario enlace-boton" href="/">
           Volver a mis números
         </Link>
       </p>
-    </main>
+      </main>
+    </div>
   );
 }

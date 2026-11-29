@@ -84,7 +84,7 @@ export function AccountSection() {
   if (auth.status === "loading") return null;
 
   return (
-    <>
+    <div className="cuenta-fila">
     <section className="tarjeta cuenta" aria-labelledby="cuenta-titulo">
       <h2 id="cuenta-titulo">Tu cuenta</h2>
       {auth.status === "signedIn" ? (
@@ -113,6 +113,6 @@ export function AccountSection() {
     </section>
     <ShareSection onSignIn={() => setLoginOpen(true)} />
     {auth.cloudAvailable && <LoginDialog open={loginOpen} onClose={() => setLoginOpen(false)} />}
-    </>
+    </div>
   );
 }

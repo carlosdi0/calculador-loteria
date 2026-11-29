@@ -25,7 +25,14 @@ interface Props {
   /** Without actions the list is read-only (example mode and shared links). */
   actions?: TicketActions;
   top?: ReactNode;
-  children?: (context: { draw: DrawId; info: DrawInfo }) => ReactNode;
+  /** The add form: beside the list on wide screens. */
+  form?: (context: { draw: DrawId; info: DrawInfo }) => ReactNode;
+  /** Shown above the list: loading and error messages of the tickets. */
+  listStatus?: ReactNode;
+  /** True while the tickets are loading: hides the empty state. */
+  loading?: boolean;
+  below?: ReactNode;
+  onShowDemo?: () => void;
 }
 
 function defaultDraw(now: number): DrawId {
@@ -34,58 +41,106 @@ function defaultDraw(now: number): DrawId {
 }
 
 /** Tabs, summary and list of one draw of the current season. */
-export function SeasonView({ now, tickets, demo = false, actions, top, children }: Props) {
+export function SeasonView({
+  now,
+  tickets,
+  demo = false,
+  actions,
+  top,
+  form,
+  listStatus,
+  loading = false,
+  below,
+  onShowDemo,
+}: Props) {
   const [chosen, setChosen] = useState<DrawId | null>(null);
   const draw: DrawId = demo ? "navidad" : (chosen ?? defaultDraw(now));
   const info = getDrawInfo(draw, new Date(now));
   const results = useDrawResults(draw, { demo });
   const visible = demo ? tickets : tickets.filter((t) => t.draw === draw && t.year === info.year);
+  const phase = results.status?.phase;
+  const hasResults = phase === "in_progress" || phase === "finished";
+  const formNode = form?.({ draw, info });
 
-  return (
-    <>
-      {top}
-      {!demo && <DrawTabs draws={getSeasonDraws(new Date(now))} selected={draw} onSelect={setChosen} />}
-
+  const summary = (
+    <div className="zona-resumen" key="summary">
       <SummaryCard
         info={demo ? { ...info, year: DEMO_YEAR } : info}
         now={now}
         results={results}
         tickets={visible}
         demo={demo}
+        canAdd={Boolean(formNode)}
+        onShowDemo={onShowDemo}
       />
-
       {results.error && (
         <p className="aviso-error" role="alert">
           {results.error}
         </p>
       )}
+    </div>
+  );
 
+  const list = (
+    <section className="zona-lista" key="list" aria-labelledby="lista-titulo">
+      <h2 id="lista-titulo" className="lista-titulo">
+        {actions || demo ? "Tus números" : "Números compartidos"}
+        {visible.length > 0 && <span className="lista-cuenta">{visible.length}</span>}
+      </h2>
+      {listStatus}
       {visible.length > 0 ? (
-        <section className="tarjeta">
-          <h2>{actions || demo ? "Tus números" : "Números compartidos"}</h2>
-          <ul className="lista">
-            {visible.map((ticket) => (
-              <TicketRow
-                key={ticket.id}
-                ticket={ticket}
-                prize={results.prizeFor(ticket)}
-                readOnly={!actions}
-                onSaveNote={(note) => actions?.update(ticket.id, note) ?? Promise.resolve({ ok: true })}
-                onRemove={() => actions?.remove(ticket.id) ?? Promise.resolve({ ok: true })}
-              />
-            ))}
-          </ul>
-        </section>
+        <ul className="lista">
+          {visible.map((ticket) => (
+            <TicketRow
+              key={ticket.id}
+              ticket={ticket}
+              prize={results.prizeFor(ticket)}
+              readOnly={!actions}
+              onSaveNote={(note) => actions?.update(ticket.id, note) ?? Promise.resolve({ ok: true })}
+              onRemove={() => actions?.remove(ticket.id) ?? Promise.resolve({ ok: true })}
+            />
+          ))}
+        </ul>
       ) : (
-        !actions &&
-        !demo && (
-          <section className="tarjeta">
-            <p className="centrado">No hay números apuntados para este sorteo.</p>
-          </section>
+        !loading && (
+          <div className="vacio">
+            {actions ? (
+              <>
+                <p className="vacio-numero" aria-hidden="true">
+                  00000
+                </p>
+                <p>Aquí aparecerán tus números de {info.label}.</p>
+              </>
+            ) : (
+              <p>No hay números apuntados para este sorteo.</p>
+            )}
+          </div>
         )
       )}
+    </section>
+  );
 
-      {children?.({ draw, info })}
+  const formZone = formNode ? (
+    <div className="zona-form" key="form">
+      {formNode}
+    </div>
+  ) : null;
+
+  // On a phone the add form goes first until there are results to look at.
+  const zones = hasResults ? [summary, list, formZone] : [summary, formZone, list];
+
+  return (
+    <>
+      {top}
+      {!demo && <DrawTabs draws={getSeasonDraws(new Date(now))} selected={draw} onSelect={setChosen} />}
+      <div className={`tablero ${formNode ? "" : "tablero-solo"}`}>
+        {zones}
+        {below && (
+          <div className="zona-extra" key="extra">
+            {below}
+          </div>
+        )}
+      </div>
     </>
   );
 }

@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces } from "next/font/google";
 import { AppProviders } from "@/providers/AppProviders";
 import "./globals.css";
+
+// Self-hosted at build time: the browser makes no request to Google.
+const display = Fraunces({ subsets: ["latin"], variable: "--fuente-titulo", display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -14,11 +18,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0e3a2d" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c2f25" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es">
+    <html lang="es" className={display.variable}>
       <body>
         <AppProviders>{children}</AppProviders>
       </body>
