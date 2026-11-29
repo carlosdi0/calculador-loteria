@@ -98,7 +98,7 @@ prorrateado por la parte jugada.
 ```
 src/lib/domain/types.ts     tipos compartidos (contrato)
 src/lib/contracts.ts        contrato de los hooks que usa la interfaz
-src/lib/draws/              temporada, validación, cálculo de premios, fuente
+src/lib/draws/              temporada, validación, premios, premios principales, fuente
 src/app/api/sorteo/[draw]/  estado y premios (cacheados)
 src/lib/tickets/            almacén en dispositivo y almacén en la cuenta
 src/lib/auth/, src/lib/server/  sesión y consultas en el servidor
@@ -122,12 +122,21 @@ cuenta y se borran del dispositivo.
 
 ## Interfaz
 
-- Una sola pantalla: pestañas Navidad / El Niño, aviso de estado del sorteo,
-  botón grande "Añadir décimo", lista de décimos y totales (jugado, premios).
-- Formulario: número (teclado numérico), cuánto juegas (20 €, 10 €, 5 €, otra
-  cantidad) y nota.
-- Para todas las edades: letra grande, contraste alto, botones con texto,
-  zonas táctiles de 48 px, una columna, castellano llano.
+- Tres pantallas con un menú (barra inferior en móvil, enlaces en la cabecera
+  en pantallas anchas):
+  - **Inicio** (`/`): cuenta atrás y cuánto juegas; el día del sorteo, cuánto
+    llevas ganado, tus números con su premio y los premios principales según
+    van saliendo.
+  - **Mis números** (`/numeros`): formulario para apuntar (número, décimo o
+    participación, cuántos o cuánto, nota) y la lista para anotar o quitar.
+  - **Mi cuenta** (`/cuenta`): cuenta opcional, compartir y borrar.
+- El sorteo elegido en las pestañas Navidad / El Niño se mantiene al cambiar
+  de pantalla.
+- En pantallas anchas cada pantalla usa dos columnas; en móvil, una.
+- Cada número se dibuja como un décimo de papel con su línea de corte.
+- Para todas las edades: letra grande sin serifa, contraste alto, botones con
+  texto, zonas táctiles de 48 px, castellano llano. La tipografía (Figtree) se
+  aloja en la propia web: el navegador no pide nada a Google.
 - Página `/privacidad` que explica qué se guarda y dónde.
 - "Ver un ejemplo" con Navidad 2025 (fichero incluido en el repo, sin red),
   para comprobar cómo se verá el día.

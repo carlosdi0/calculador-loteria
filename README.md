@@ -25,7 +25,9 @@ servidor que comprueban la sesión en cada petición.
 
 | Ruta | Qué hace |
 | --- | --- |
-| `/` | Tus números, el formulario y la cuenta |
+| `/` | Inicio: cuenta atrás o lo ganado, tus números y los premios principales |
+| `/numeros` | Apuntar, anotar y quitar números |
+| `/cuenta` | Cuenta opcional y enlace para compartir |
 | `/compartido#<token>` | Vista de solo lectura de una lista compartida |
 | `/privacidad` | Qué se guarda y dónde |
 | `GET /api/sorteo/[draw]/estado` | Estado del sorteo (`navidad` o `nino`) |
