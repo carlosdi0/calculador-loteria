@@ -10,6 +10,7 @@ import type {
   Ticket,
   TicketPrize,
 } from "@/lib/domain/types";
+import { getMainPrizes } from "@/lib/draws/mainPrizes";
 import { calcTicketPrize } from "@/lib/draws/prize";
 
 const POLL_INTERVAL_MS = 60_000;
@@ -148,6 +149,11 @@ export const useDrawResults: UseDrawResults = (
     [status, prizes],
   );
 
+  const mainPrizes = useMemo(
+    () => (status && prizes && hasPrizes(status) ? getMainPrizes(status.draw, prizes) : []),
+    [status, prizes],
+  );
+
   const refresh = useCallback(() => checkNowRef.current(), []);
 
   const error = current.fetchFailed
@@ -163,8 +169,9 @@ export const useDrawResults: UseDrawResults = (
       error,
       lastCheckedAt: current.lastCheckedAt,
       prizeFor,
+      mainPrizes,
       refresh,
     }),
-    [status, current.fetchFailed, error, current.lastCheckedAt, prizeFor, refresh],
+    [status, current.fetchFailed, error, current.lastCheckedAt, prizeFor, mainPrizes, refresh],
   );
 };

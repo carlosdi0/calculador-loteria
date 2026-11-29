@@ -9,6 +9,7 @@ import type {
   TicketPatch,
   TicketPrize,
 } from "@/lib/domain/types";
+import type { MainPrize } from "@/lib/draws/mainPrizes";
 
 /** Every async action resolves to this instead of throwing. */
 export type ActionResult = { ok: true } | { ok: false; message: string };
@@ -68,6 +69,8 @@ export interface DrawResultsState {
    * judge it (phase upcoming / awaiting_data, or still loading).
    */
   prizeFor(ticket: Ticket): TicketPrize | null;
+  /** Numbers with a main prize so far, highest first. Empty without results. */
+  mainPrizes: MainPrize[];
   /** Forces a check now (the "Actualizar" button). */
   refresh(): void;
 }
