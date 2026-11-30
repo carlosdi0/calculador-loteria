@@ -4,6 +4,7 @@ import { Header } from "@/components/Header";
 
 export const metadata: Metadata = {
   title: "Privacidad",
+  alternates: { canonical: "/privacidad" },
   description: "Qué guardamos de tus números de lotería, dónde y cómo borrarlo todo.",
 };
 

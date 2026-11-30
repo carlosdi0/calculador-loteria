@@ -5,6 +5,7 @@ import { NumbersScreen } from "@/components/NumbersScreen";
 
 export const metadata: Metadata = {
   title: "Mis números",
+  alternates: { canonical: "/numeros" },
 };
 
 export default function NumbersPage() {

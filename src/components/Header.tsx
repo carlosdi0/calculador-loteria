@@ -1,7 +1,6 @@
 import Link from "next/link";
+import { APP_NAME } from "@/lib/site";
 import { MainNav } from "./MainNav";
-
-const APP_NAME = "Calculador de Lotería";
 
 function Emblem() {
   return (
