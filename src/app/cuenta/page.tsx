@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 
 export const metadata: Metadata = {
   title: "Mi cuenta",
+  robots: { index: false },
 };
 
 export default function AccountPage() {
