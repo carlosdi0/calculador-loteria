@@ -6,7 +6,7 @@ import type { Ticket } from "@/lib/domain/types";
 import { compareByEnding } from "@/lib/draws/endings";
 import { formatEuros } from "@/lib/draws/format";
 import { TicketRow } from "./TicketRow";
-import { useListOrder, type ListOrder } from "./useListOrder";
+import { defaultDirection, useListSort, type ListOrder, type ListSort, type SortDirection } from "./useListSort";
 
 interface Props {
   title: string;
@@ -24,22 +24,33 @@ interface Props {
   empty?: ReactNode;
 }
 
+const DIRECTION_LABELS: Record<SortDirection, string> = { asc: "Ascendente", desc: "Descendente" };
+
+const opposite = (direction: SortDirection): SortDirection => (direction === "asc" ? "desc" : "asc");
+
+/** The picked order, or the default one; ordering by prize only makes sense once there are prizes. */
+function resolveSort(picked: ListSort | null, winnersFirst: boolean | undefined, showPrize: boolean): ListSort {
+  if (picked && (picked.order !== "prize" || showPrize)) return picked;
+  const order: ListOrder = winnersFirst ? "prize" : "added";
+  return { order, direction: defaultDirection(order) };
+}
+
 export function TicketList({ title, tickets, results, onEdit, winnersFirst, headerAction, status, empty }: Props) {
   const { prizeFor } = results;
   const phase = results.status?.phase;
   const showPrize = phase === "in_progress" || phase === "finished";
 
-  const [picked, chooseOrder] = useListOrder(showPrize);
-  const fallback: ListOrder = winnersFirst && showPrize ? "prize" : "added";
-  const order = picked === "prize" && !showPrize ? "added" : (picked ?? fallback);
+  const [picked, chooseSort] = useListSort(showPrize);
+  const sort = resolveSort(picked, winnersFirst && showPrize, showPrize);
 
   const rows = useMemo(() => {
     const withPrize = tickets.map((ticket) => ({ ticket, prize: prizeFor(ticket) }));
+    const sign = sort.direction === "asc" ? 1 : -1;
     // Array.prototype.sort is stable: ties keep the order they were written down in.
-    if (order === "prize") return withPrize.sort((a, b) => (b.prize?.grossCents ?? 0) - (a.prize?.grossCents ?? 0));
-    if (order === "ending") return withPrize.sort((a, b) => compareByEnding(a.ticket.number, b.ticket.number));
-    return withPrize;
-  }, [tickets, prizeFor, order]);
+    if (sort.order === "prize") return withPrize.sort((a, b) => sign * ((a.prize?.grossCents ?? 0) - (b.prize?.grossCents ?? 0)));
+    if (sort.order === "ending") return withPrize.sort((a, b) => sign * compareByEnding(a.ticket.number, b.ticket.number));
+    return sign === 1 ? withPrize : withPrize.reverse();
+  }, [tickets, prizeFor, sort.order, sort.direction]);
 
   const played = tickets.reduce((sum, ticket) => sum + ticket.amountCents, 0);
   const layout = `tarjeta tabla${showPrize ? " con-premio" : ""}${onEdit ? " con-accion" : ""}`;
@@ -51,22 +62,36 @@ export function TicketList({ title, tickets, results, onEdit, winnersFirst, head
           {title}
           {tickets.length > 0 && <span className="lista-cuenta">{tickets.length}</span>}
         </h2>
-        {(tickets.length > 1 || headerAction) && (
-          <div className="lista-acciones">
-            {tickets.length > 1 && (
-              <label className="orden">
-                Ordenar
-                <select className="campo" value={order} onChange={(e) => chooseOrder(e.target.value as ListOrder)}>
-                  {showPrize && <option value="prize">Por premio</option>}
-                  <option value="added">Como los apunté</option>
-                  <option value="ending">Por terminación</option>
-                </select>
-              </label>
-            )}
-            {headerAction}
-          </div>
-        )}
+        {headerAction}
       </div>
+      {tickets.length > 1 && (
+        <div className="orden">
+          <label>
+            Ordenar
+            <select
+              className="campo"
+              value={sort.order}
+              onChange={(e) => {
+                const order = e.target.value as ListOrder;
+                chooseSort({ order, direction: defaultDirection(order) });
+              }}
+            >
+              {showPrize && <option value="prize">Por premio</option>}
+              <option value="added">Como los apunté</option>
+              <option value="ending">Por terminación</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="orden-sentido"
+            aria-label={`${DIRECTION_LABELS[sort.direction]}. Cambiar a ${DIRECTION_LABELS[opposite(sort.direction)].toLowerCase()}`}
+            onClick={() => chooseSort({ ...sort, direction: opposite(sort.direction) })}
+          >
+            <span aria-hidden="true">{sort.direction === "asc" ? "↑" : "↓"}</span>
+            {DIRECTION_LABELS[sort.direction]}
+          </button>
+        </div>
+      )}
       {status}
       {tickets.length > 0 ? (
         <div className={layout}>
