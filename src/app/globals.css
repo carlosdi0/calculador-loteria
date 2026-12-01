@@ -518,6 +518,30 @@ a.marca {
   margin-top: 0;
 }
 
+.lista-acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.orden {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--suave);
+  font-weight: 650;
+}
+
+.orden .campo {
+  width: auto;
+  min-height: 44px;
+  padding: 6px 10px;
+  color: var(--texto);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
 .lista-titulo {
   display: flex;
   align-items: center;
