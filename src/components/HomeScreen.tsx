@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useTickets } from "@/hooks/useTickets";
 import { DECIMO_CENTS, type Ticket } from "@/lib/domain/types";
 import { DrawTabs } from "./DrawTabs";
+import { EndingsCard } from "./EndingsCard";
 import { InstallSuggestion } from "./InstallApp";
 import { MainPrizes } from "./MainPrizes";
 import { Notices } from "./Notices";
@@ -119,6 +120,7 @@ function Home({ now }: { now: number }) {
         />
 
         <div className="zona-lateral">
+          {ownNumbers.size > 0 && <EndingsCard numbers={ownNumbers} />}
           <MainPrizes draw={draw} results={results} ownNumbers={ownNumbers} />
         </div>
       </div>

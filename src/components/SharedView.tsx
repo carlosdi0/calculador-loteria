@@ -6,6 +6,7 @@ import { useSharedList } from "@/hooks/useSharedList";
 import type { Ticket } from "@/lib/domain/types";
 import { readShareToken } from "@/lib/shares";
 import { DrawTabs } from "./DrawTabs";
+import { EndingsCard } from "./EndingsCard";
 import { MainPrizes } from "./MainPrizes";
 import { SummaryCard } from "./SummaryCard";
 import { TicketList } from "./TicketList";
@@ -70,6 +71,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
           }
         />
         <div className="zona-lateral">
+          {numbers.size > 0 && <EndingsCard numbers={numbers} />}
           <MainPrizes draw={draw} results={results} ownNumbers={numbers} />
         </div>
       </div>

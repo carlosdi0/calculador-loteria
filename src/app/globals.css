@@ -786,6 +786,58 @@ a.marca {
   margin-top: 18px;
 }
 
+.zona-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* How many numbers end in each digit */
+.terminaciones .ayuda {
+  margin: -6px 0 14px;
+}
+
+.terminaciones-lista {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.terminaciones-lista li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  border-radius: 12px;
+  background: var(--oro-fondo);
+  box-shadow: inset 0 0 0 1.5px var(--oro);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.terminaciones-lista li.sin-numeros {
+  background: var(--fondo);
+  box-shadow: none;
+  color: var(--suave);
+}
+
+.terminacion-cifra {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.terminacion-cuenta {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.terminaciones-lista li:not(.sin-numeros) .terminacion-cuenta {
+  color: var(--oro-texto);
+}
+
 /* Main prizes of the draw */
 .premios .ayuda {
   margin: -6px 0 4px;
