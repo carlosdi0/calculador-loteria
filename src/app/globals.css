@@ -518,18 +518,34 @@ a.marca {
   margin-top: 0;
 }
 
-.lista-acciones {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-.orden {
+.orden,
+.orden label {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.orden {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.orden label {
   color: var(--suave);
+  font-weight: 650;
+}
+
+.orden-sentido {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--borde-campo);
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 1rem;
   font-weight: 650;
 }
 
