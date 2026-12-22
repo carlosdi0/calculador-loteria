@@ -109,6 +109,7 @@ export function TicketList({ title, tickets, results, onEdit, winnersFirst, head
                 ticket={ticket}
                 prize={prize}
                 showPrize={showPrize}
+                drawFinished={phase === "finished"}
                 onEdit={onEdit && (() => onEdit(ticket))}
               />
             ))}
