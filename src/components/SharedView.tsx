@@ -6,7 +6,6 @@ import { useSharedList } from "@/hooks/useSharedList";
 import type { Ticket } from "@/lib/domain/types";
 import { readShareToken } from "@/lib/shares";
 import { DrawTabs } from "./DrawTabs";
-import { EndingsCard } from "./EndingsCard";
 import { MainPrizes } from "./MainPrizes";
 import { Reveal } from "./Reveal";
 import { ScreenSkeleton } from "./Skeleton";
@@ -67,6 +66,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
           results={results}
           waiting={waiting}
           winnersFirst
+          showEndings
           empty={
             <div className="vacio">
               <p>No hay números apuntados para este sorteo.</p>
@@ -74,7 +74,6 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
           }
         />
         <div className="zona-lateral">
-          {numbers.size > 0 && <EndingsCard numbers={numbers} />}
           <MainPrizes draw={draw} results={results} waiting={waiting} ownNumbers={numbers} />
         </div>
       </div>

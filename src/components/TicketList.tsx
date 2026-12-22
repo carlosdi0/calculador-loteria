@@ -5,6 +5,7 @@ import type { DrawResultsState } from "@/lib/contracts";
 import type { Ticket } from "@/lib/domain/types";
 import { compareByEnding } from "@/lib/draws/endings";
 import { formatEuros } from "@/lib/draws/format";
+import { EndingsBar } from "./EndingsBar";
 import { TicketRow } from "./TicketRow";
 import { defaultDirection, useListSort, type ListOrder, type ListSort, type SortDirection } from "./useListSort";
 
@@ -18,6 +19,8 @@ interface Props {
   onEdit?: (ticket: Ticket) => void;
   /** Winning numbers go to the top once there are results, unless another order was picked. */
   winnersFirst?: boolean;
+  /** Adds a line with the endings covered by the numbers. */
+  showEndings?: boolean;
   /** Shown at the right of the title. */
   headerAction?: ReactNode;
   /** Loading and error messages of the tickets. */
@@ -37,7 +40,7 @@ function resolveSort(picked: ListSort | null, winnersFirst: boolean | undefined,
   return { order, direction: defaultDirection(order) };
 }
 
-export function TicketList({ title, tickets, results, waiting, onEdit, winnersFirst, headerAction, status, empty }: Props) {
+export function TicketList({ title, tickets, results, waiting, onEdit, winnersFirst, showEndings, headerAction, status, empty }: Props) {
   const { prizeFor } = results;
   const phase = results.status?.phase;
   const showPrize = waiting || phase === "in_progress" || phase === "finished";
@@ -66,6 +69,7 @@ export function TicketList({ title, tickets, results, waiting, onEdit, winnersFi
         </h2>
         {headerAction}
       </div>
+      {showEndings && tickets.length > 0 && <EndingsBar tickets={tickets} />}
       {tickets.length > 1 && (
         <div className="orden">
           <label>
