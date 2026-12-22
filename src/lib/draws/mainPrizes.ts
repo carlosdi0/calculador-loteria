@@ -4,6 +4,8 @@ export interface PrizeTier {
   id: string;
   /** Name people use: "El Gordo", "Quinto premio"... */
   label: string;
+  /** Name of one prize, when `label` is plural. */
+  singular?: string;
   /** Prize for one full décimo, in cents. */
   perDecimoCents: number;
   /** How many numbers get this prize in one draw. */
@@ -24,8 +26,8 @@ export const MAIN_PRIZE_TIERS: Record<DrawId, readonly PrizeTier[]> = {
     { id: "gordo", label: "El Gordo", perDecimoCents: euros(400_000), count: 1 },
     { id: "segundo", label: "Segundo premio", perDecimoCents: euros(125_000), count: 1 },
     { id: "tercero", label: "Tercer premio", perDecimoCents: euros(50_000), count: 1 },
-    { id: "cuarto", label: "Cuartos premios", perDecimoCents: euros(20_000), count: 2 },
-    { id: "quinto", label: "Quintos premios", perDecimoCents: euros(6_000), count: 8 },
+    { id: "cuarto", label: "Cuartos premios", singular: "Cuarto premio", perDecimoCents: euros(20_000), count: 2 },
+    { id: "quinto", label: "Quintos premios", singular: "Quinto premio", perDecimoCents: euros(6_000), count: 8 },
   ],
   nino: [
     { id: "primero", label: "Primer premio", perDecimoCents: euros(200_000), count: 1 },

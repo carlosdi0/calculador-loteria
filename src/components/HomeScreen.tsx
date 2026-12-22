@@ -9,6 +9,7 @@ import { EndingsCard } from "./EndingsCard";
 import { InstallSuggestion } from "./InstallApp";
 import { MainPrizes } from "./MainPrizes";
 import { Notices } from "./Notices";
+import { PrizeTicker } from "./PrizeTicker";
 import { Ready } from "./Ready";
 import { EndingsSkeleton, ListSkeleton } from "./Skeleton";
 import { SummaryCard } from "./SummaryCard";
@@ -41,6 +42,7 @@ function Home({ now }: { now: number }) {
 
   return (
     <>
+      <PrizeTicker draw={draw} year={info.year} results={results} />
       <Notices />
       {demo ? (
         <div className="aviso">
