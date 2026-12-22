@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { DrawResultsState } from "@/lib/contracts";
 import type { DrawInfo, DrawPhase, Ticket } from "@/lib/domain/types";
 import { formatEuros } from "@/lib/draws/format";
@@ -6,18 +7,24 @@ import { OfficialLink } from "./Footer";
 
 const DAY_MS = 86_400_000;
 
+const pendingAmount = <span className="hueso hueso-premio" aria-hidden="true" />;
+
 interface Props {
   info: DrawInfo;
   now: number;
   results: DrawResultsState;
+  /** The draw has started and its first results are on their way. */
+  waiting: boolean;
   tickets: Ticket[];
+  ticketsLoading?: boolean;
   demo?: boolean;
   onShowDemo?: () => void;
 }
 
-function currentPhase(info: DrawInfo, now: number, results: DrawResultsState): DrawPhase | null {
+/** Null only while waiting for results; before the draw the clock is enough. */
+function currentPhase({ info, now, results, waiting }: Pick<Props, "info" | "now" | "results" | "waiting">): DrawPhase | null {
   if (results.status) return results.status.phase;
-  if (results.loading) return null;
+  if (waiting) return null;
   return now < Date.parse(info.drawDate) ? "upcoming" : "awaiting_data";
 }
 
@@ -51,8 +58,9 @@ function Countdown({ info, now }: Pick<Props, "info" | "now">) {
   );
 }
 
-export function SummaryCard({ info, now, results, tickets, demo = false, onShowDemo }: Props) {
-  const phase = currentPhase(info, now, results);
+export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoading = false, demo = false, onShowDemo }: Props) {
+  const phase = currentPhase({ info, now, results, waiting });
+  const [revealResults, setRevealResults] = useState(waiting);
   const status = results.status;
   const hasResults = phase === "in_progress" || phase === "finished";
   const badge =
@@ -68,14 +76,24 @@ export function SummaryCard({ info, now, results, tickets, demo = false, onShowD
 
   return (
     <section className={`tarjeta resumen ${hasWinner ? "ganador" : ""}`} aria-live="polite">
-      <div className="resumen-principal">
-        {phase === null && <p className="grande">Buscando resultados…</p>}
+      <div
+        className={`resumen-principal${revealResults && phase !== null ? " aparece" : ""}`}
+        onAnimationEnd={(event) => event.target === event.currentTarget && setRevealResults(false)}
+      >
+        {phase === null && (
+          <>
+            <span className="estado">Buscando resultados…</span>
+            <span className="hueso hueso-grande" aria-hidden="true" />
+          </>
+        )}
         {phase === "upcoming" && <Countdown info={info} now={now} />}
         {phase === "awaiting_data" && <p className="grande">Aún no hay resultados</p>}
         {hasResults && (
           <>
             <span className={`estado estado-${badgeClass}`}>{badge}</span>
-            {tickets.length === 0 ? (
+            {ticketsLoading ? (
+              <span className="hueso hueso-grande" aria-hidden="true" />
+            ) : tickets.length === 0 ? (
               <p className="grande">No hay números apuntados</p>
             ) : hasWinner ? (
               <>
@@ -122,10 +140,10 @@ export function SummaryCard({ info, now, results, tickets, demo = false, onShowD
           </p>
         )}
 
-        {hasResults && tickets.length > 0 && (
+        {(hasResults || phase === null) && (tickets.length > 0 || ticketsLoading) && (
           <dl className="cuentas">
             <dt>Has jugado</dt>
-            <dd>{formatEuros(totals.played)}</dd>
+            <dd>{ticketsLoading ? pendingAmount : formatEuros(totals.played)}</dd>
             {totals.tax > 0 && (
               <>
                 <dt>Hacienda se queda</dt>
@@ -135,23 +153,27 @@ export function SummaryCard({ info, now, results, tickets, demo = false, onShowD
               </>
             )}
             <dt>Balance</dt>
-            <dd className={totals.balance >= 0 ? "positivo" : "negativo"}>
-              {totals.balance >= 0 ? "+" : "−"}
-              {formatEuros(Math.abs(totals.balance))}
-            </dd>
+            {phase === null || ticketsLoading ? (
+              <dd>{pendingAmount}</dd>
+            ) : (
+              <dd className={totals.balance >= 0 ? "positivo" : "negativo"}>
+                {totals.balance >= 0 ? "+" : "−"}
+                {formatEuros(Math.abs(totals.balance))}
+              </dd>
+            )}
           </dl>
         )}
-        {phase === "in_progress" && (
+        {(phase === "in_progress" || phase === null) && (
           <p className="ayuda">
             Se actualiza solo cada minuto. Los resultados pueden tardar entre 5 y 15 minutos en aparecer desde que
             se canta cada premio.
           </p>
         )}
 
-        {phase !== null && phase !== "upcoming" && (
+        {phase !== "upcoming" && (
           <>
             {!demo && (
-              <button type="button" className="boton-secundario" onClick={results.refresh}>
+              <button type="button" className="boton-secundario" onClick={results.refresh} disabled={phase === null}>
                 {phase === "awaiting_data" ? "Reintentar ahora" : "Actualizar ahora"}
               </button>
             )}

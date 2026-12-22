@@ -29,6 +29,7 @@ export function TicketRow({ ticket, prize, showPrize, drawFinished, onEdit }: Pr
       </span>
       {showPrize && (
         <span className="premio">
+          {!prize && <span className="hueso hueso-premio" aria-hidden="true" />}
           {prize && (won ? `+${formatEuros(prize.grossCents)}` : noPrizeLabel)}
           {prize && won && decimos > 1 && <small>{formatEuros(prize.grossCents / decimos)} por décimo</small>}
         </span>

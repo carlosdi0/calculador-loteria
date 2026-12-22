@@ -34,6 +34,8 @@ export interface Season {
   /** Both draws of the season, for the tabs. */
   draws: DrawInfo[];
   results: DrawResultsState;
+  /** The draw has started and its first results are on their way. */
+  waiting: boolean;
 }
 
 /** The draw on screen and its results. `demo` serves the bundled Navidad 2025 results. */
@@ -52,5 +54,6 @@ export function useSeason(now: number, demo = false): Season {
     info: demo ? { ...info, year: DEMO_YEAR } : info,
     draws: getSeasonDraws(new Date(now)),
     results,
+    waiting: results.loading && (demo || now >= Date.parse(info.drawDate)),
   };
 }

@@ -8,6 +8,7 @@ import { DrawTabs } from "./DrawTabs";
 import { Notices } from "./Notices";
 import { Ready } from "./Ready";
 import { Sheet } from "./Sheet";
+import { ListSkeleton } from "./Skeleton";
 import { TicketForm } from "./TicketForm";
 import { TicketList } from "./TicketList";
 import { chooseDraw, useSeason } from "./useSeason";
@@ -38,7 +39,7 @@ function StorageNote() {
 
 function Numbers({ now }: { now: number }) {
   const { tickets, loading, error, add, update, remove } = useTickets();
-  const { draw, info, draws, results } = useSeason(now);
+  const { draw, info, draws, results, waiting } = useSeason(now);
   const wide = useWide();
   const [open, setOpen] = useState<Open>(null);
   const visible = tickets.filter((t) => t.draw === draw && t.year === info.year);
@@ -72,10 +73,11 @@ function Numbers({ now }: { now: number }) {
           title={`Apuntados para ${draw === "navidad" ? "Navidad" : "El Niño"}`}
           tickets={visible}
           results={results}
+          waiting={waiting}
           onEdit={(ticket) => setOpen({ mode: "edit", id: ticket.id })}
           status={
             <>
-              {loading && <p className="ayuda">Cargando tus números…</p>}
+              {loading && <ListSkeleton />}
               {error && (
                 <p className="aviso-error" role="alert">
                   {error}
@@ -123,5 +125,5 @@ function Numbers({ now }: { now: number }) {
 }
 
 export function NumbersScreen() {
-  return <Ready>{(now) => <Numbers now={now} />}</Ready>;
+  return <Ready tabs>{(now) => <Numbers now={now} />}</Ready>;
 }

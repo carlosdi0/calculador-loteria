@@ -6,6 +6,8 @@ import { MAIN_PRIZE_TIERS, SMALL_PRIZE_TIERS, type PrizeTier } from "@/lib/draws
 interface Props {
   draw: DrawId;
   results: DrawResultsState;
+  /** Results are on their way. */
+  waiting: boolean;
   /** Numbers of the person, to mark the ones that got a main prize. */
   ownNumbers: ReadonlySet<string>;
 }
@@ -23,16 +25,16 @@ function TierName({ tier }: { tier: PrizeTier }) {
 }
 
 /** The big prizes of the draw: what they pay before the draw, the numbers once they come out. */
-export function MainPrizes({ draw, results, ownNumbers }: Props) {
+export function MainPrizes({ draw, results, waiting, ownNumbers }: Props) {
   const phase = results.status?.phase;
-  const hasResults = phase === "in_progress" || phase === "finished";
+  const hasResults = waiting || phase === "in_progress" || phase === "finished";
 
   return (
     <section className="tarjeta premios" aria-labelledby="premios-titulo">
       <h2 id="premios-titulo">{hasResults ? "Números premiados" : "Premios principales"}</h2>
       <p className="ayuda">
         {hasResults
-          ? phase === "in_progress"
+          ? waiting || phase === "in_progress"
             ? "Los premios grandes, según van saliendo."
             : "Los premios grandes del sorteo."
           : "El día del sorteo verás aquí los números premiados."}
@@ -46,6 +48,7 @@ export function MainPrizes({ draw, results, ownNumbers }: Props) {
               <TierName tier={tier} />
               {hasResults && (
                 <p className="premio-numeros">
+                  {waiting && <span className="hueso hueso-bola" aria-hidden="true" />}
                   {numbers.map(({ number }) => (
                     <span key={number} className={ownNumbers.has(number) ? "bola mia" : "bola"}>
                       {number}

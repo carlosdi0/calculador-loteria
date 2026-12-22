@@ -12,6 +12,8 @@ interface Props {
   title: string;
   tickets: Ticket[];
   results: DrawResultsState;
+  /** Results are on their way: the prize column is already there, empty. */
+  waiting: boolean;
   /** Makes each row editable. */
   onEdit?: (ticket: Ticket) => void;
   /** Winning numbers go to the top once there are results, unless another order was picked. */
@@ -35,10 +37,10 @@ function resolveSort(picked: ListSort | null, winnersFirst: boolean | undefined,
   return { order, direction: defaultDirection(order) };
 }
 
-export function TicketList({ title, tickets, results, onEdit, winnersFirst, headerAction, status, empty }: Props) {
+export function TicketList({ title, tickets, results, waiting, onEdit, winnersFirst, headerAction, status, empty }: Props) {
   const { prizeFor } = results;
   const phase = results.status?.phase;
-  const showPrize = phase === "in_progress" || phase === "finished";
+  const showPrize = waiting || phase === "in_progress" || phase === "finished";
 
   const [picked, chooseSort] = useListSort(showPrize);
   const sort = resolveSort(picked, winnersFirst && showPrize, showPrize);
