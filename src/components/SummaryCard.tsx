@@ -158,27 +158,25 @@ export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoadi
             )}
           </dl>
         )}
-        {(phase === "in_progress" || phase === null) && (
-          <p className="ayuda">
-            Se actualiza solo cada minuto. Los resultados pueden tardar entre 5 y 15 minutos en aparecer desde que
-            se canta cada premio.
-          </p>
-        )}
-
-        {phase !== "upcoming" && (
-          <>
-            {!demo && (
-              <button type="button" className="boton-secundario" onClick={results.refresh} disabled={phase === null}>
-                {phase === "awaiting_data" ? "Reintentar ahora" : "Actualizar ahora"}
-              </button>
-            )}
-            <p className="ayuda">
-              Comprueba siempre tu décimo en la web oficial: <OfficialLink />.
-              {!demo && results.lastCheckedAt && <> Última consulta a las {formatTime(results.lastCheckedAt)}.</>}
-            </p>
-          </>
-        )}
       </div>
+
+      {phase !== "upcoming" && (
+        <div className="resumen-notas">
+          {!demo && (
+            <p>
+              {results.lastCheckedAt ? `Actualizado a las ${formatTime(results.lastCheckedAt)}` : "Actualizando…"}
+              {" · "}
+              <button type="button" onClick={results.refresh} disabled={phase === null}>
+                Actualizar
+              </button>
+            </p>
+          )}
+          <p>
+            {phase === "in_progress" && "Los premios tardan entre 5 y 15 min en llegar. "}
+            Confirma tu décimo en <OfficialLink />
+          </p>
+        </div>
+      )}
     </section>
   );
 }
