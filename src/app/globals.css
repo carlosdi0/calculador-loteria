@@ -832,7 +832,7 @@ button,
   }
 
   .tabla.con-premio.con-accion {
-    --columnas: 7.5rem 11.5rem minmax(0, 1fr) 10.5rem 5rem;
+    --columnas: 6rem 11.5rem minmax(0, 1fr) 10rem 3.75rem;
   }
 
   .tabla .tabla-cabeza,
@@ -1711,7 +1711,7 @@ button:disabled {
 
   /* My numbers: the form on the left, what is already written down on the right */
   .tablero-numeros {
-    grid-template-columns: 420px minmax(0, 1fr);
+    grid-template-columns: 360px minmax(0, 1fr);
     grid-template-areas: 'form lista';
   }
 
