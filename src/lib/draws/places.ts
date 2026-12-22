@@ -6,6 +6,7 @@ import type { DrawId } from "@/lib/domain/types";
  */
 const PLACES: Record<string, Record<string, string>> = {
   "navidad-2026": {
+    "65539": "Benavente (Zamora)",
     "63042": "Madrid, Ourense, Xinzo de Limia y más sitios",
     "11076": "Aranda de Duero, Cádiz, Málaga y Plasencia",
     "42599": "Cuenca y Talavera de la Reina",
