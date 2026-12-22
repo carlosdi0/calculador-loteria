@@ -10,6 +10,7 @@ import { InstallSuggestion } from "./InstallApp";
 import { MainPrizes } from "./MainPrizes";
 import { Notices } from "./Notices";
 import { Ready } from "./Ready";
+import { EndingsSkeleton, ListSkeleton } from "./Skeleton";
 import { SummaryCard } from "./SummaryCard";
 import { TicketList } from "./TicketList";
 import { DEMO_YEAR, chooseDraw, useSeason } from "./useSeason";
@@ -34,7 +35,7 @@ const DEMO_TICKETS: Ticket[] = [
 function Home({ now }: { now: number }) {
   const [demo, setDemo] = useState(false);
   const { tickets, loading, error } = useTickets();
-  const { draw, info, draws, results } = useSeason(now, demo);
+  const { draw, info, draws, results, waiting } = useSeason(now, demo);
   const visible = demo ? DEMO_TICKETS : tickets.filter((t) => t.draw === draw && t.year === info.year);
   const ownNumbers = useMemo(() => new Set(visible.map((ticket) => ticket.number)), [visible]);
 
@@ -60,7 +61,9 @@ function Home({ now }: { now: number }) {
             info={info}
             now={now}
             results={results}
+            waiting={waiting}
             tickets={visible}
+            ticketsLoading={loading && !demo}
             demo={demo}
             onShowDemo={
               demo
@@ -83,6 +86,7 @@ function Home({ now }: { now: number }) {
           title="Tus números"
           tickets={visible}
           results={results}
+          waiting={waiting}
           winnersFirst
           headerAction={
             !demo &&
@@ -95,7 +99,7 @@ function Home({ now }: { now: number }) {
           status={
             !demo && (
               <>
-                {loading && <p className="ayuda">Cargando tus números…</p>}
+                {loading && <ListSkeleton />}
                 {error && (
                   <p className="aviso-error" role="alert">
                     {error}
@@ -120,8 +124,9 @@ function Home({ now }: { now: number }) {
         />
 
         <div className="zona-lateral">
+          {loading && !demo && <EndingsSkeleton />}
           {ownNumbers.size > 0 && <EndingsCard numbers={ownNumbers} />}
-          <MainPrizes draw={draw} results={results} ownNumbers={ownNumbers} />
+          <MainPrizes draw={draw} results={results} waiting={waiting} ownNumbers={ownNumbers} />
         </div>
       </div>
     </>
@@ -129,5 +134,5 @@ function Home({ now }: { now: number }) {
 }
 
 export function HomeScreen() {
-  return <Ready>{(now) => <Home now={now} />}</Ready>;
+  return <Ready tabs>{(now) => <Home now={now} />}</Ready>;
 }

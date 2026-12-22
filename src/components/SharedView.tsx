@@ -8,6 +8,7 @@ import { readShareToken } from "@/lib/shares";
 import { DrawTabs } from "./DrawTabs";
 import { EndingsCard } from "./EndingsCard";
 import { MainPrizes } from "./MainPrizes";
+import { ScreenSkeleton } from "./Skeleton";
 import { SummaryCard } from "./SummaryCard";
 import { TicketList } from "./TicketList";
 import { useNow } from "./useNow";
@@ -39,7 +40,7 @@ const startOwnList = (
 );
 
 function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
-  const { draw, info, draws, results } = useSeason(now);
+  const { draw, info, draws, results, waiting } = useSeason(now);
   const visible = tickets.filter((t) => t.draw === draw && t.year === info.year);
   const numbers = useMemo(() => new Set(visible.map((ticket) => ticket.number)), [visible]);
 
@@ -52,7 +53,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
       <DrawTabs draws={draws} selected={draw} onSelect={chooseDraw} />
       <div className="tablero tablero-inicio">
         <div className="zona-resumen">
-          <SummaryCard info={info} now={now} results={results} tickets={visible} />
+          <SummaryCard info={info} now={now} results={results} waiting={waiting} tickets={visible} />
           {results.error && (
             <p className="aviso-error" role="alert">
               {results.error}
@@ -63,6 +64,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
           title="Números compartidos"
           tickets={visible}
           results={results}
+          waiting={waiting}
           winnersFirst
           empty={
             <div className="vacio">
@@ -72,7 +74,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
         />
         <div className="zona-lateral">
           {numbers.size > 0 && <EndingsCard numbers={numbers} />}
-          <MainPrizes draw={draw} results={results} ownNumbers={numbers} />
+          <MainPrizes draw={draw} results={results} waiting={waiting} ownNumbers={numbers} />
         </div>
       </div>
     </>
@@ -85,7 +87,7 @@ export function SharedView() {
   const list = useSharedList(hash === null ? null : readShareToken(hash));
 
   if (now === null || hash === null || list.loading) {
-    return <p className="tarjeta cargando" aria-live="polite">Cargando…</p>;
+    return <ScreenSkeleton tabs />;
   }
   if (list.notFound) {
     return (

@@ -39,6 +39,11 @@ function emptyState(key: string): HookState {
   };
 }
 
+// Kept while the app is open, so changing screen or draw shows the last results at once.
+const lastStates = new Map<string, HookState>();
+
+const initialState = (key: string): HookState => lastStates.get(key) ?? emptyState(key);
+
 function hasPrizes(status: DrawStatus): boolean {
   return status.phase === "in_progress" || status.phase === "finished";
 }
@@ -62,15 +67,14 @@ export const useDrawResults: UseDrawResults = (
 ): DrawResultsState => {
   const demo = options?.demo === true;
   const key = `${draw}|${demo}`;
-  const [state, setState] = useState<HookState>(() => emptyState(key));
+  const [state, setState] = useState<HookState>(() => initialState(key));
   const checkNowRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     const query = demo ? "?ejemplo=1" : "";
-    let latestStatus: DrawStatus | null = null;
-    let loadedPrizesVersion: string | null = null;
+    let latest = initialState(key);
     let inFlight = false;
 
     const check = async () => {
@@ -81,33 +85,31 @@ export const useDrawResults: UseDrawResults = (
           `/api/sorteo/${draw}/estado${query}`,
           signal,
         );
-        latestStatus = status;
         let prizesUpdate: Pick<HookState, "prizes" | "prizesVersion"> | null = null;
-        if (hasPrizes(status) && status.version !== loadedPrizesVersion) {
+        if (hasPrizes(status) && status.version !== latest.prizesVersion) {
           const results = await getJson<DrawResults>(
             `/api/sorteo/${draw}/premios${query}`,
             signal,
           );
-          loadedPrizesVersion = results.version;
           prizesUpdate = {
             prizes: results.prizesPerDecimoCents,
             prizesVersion: results.version,
           };
         }
         if (signal.aborted) return;
-        setState((previous) => ({
-          ...(previous.key === key ? previous : emptyState(key)),
+        latest = {
+          ...latest,
           ...prizesUpdate,
           status,
           lastCheckedAt: new Date(),
           fetchFailed: false,
-        }));
+        };
+        lastStates.set(key, latest);
+        setState(latest);
       } catch {
         if (signal.aborted) return;
-        setState((previous) => ({
-          ...(previous.key === key ? previous : emptyState(key)),
-          fetchFailed: true,
-        }));
+        latest = { ...latest, fetchFailed: true };
+        setState(latest);
       } finally {
         inFlight = false;
       }
@@ -116,8 +118,8 @@ export const useDrawResults: UseDrawResults = (
     const shouldPoll = () =>
       !demo &&
       document.visibilityState === "visible" &&
-      latestStatus !== null &&
-      isPollingWindow(latestStatus, Date.now());
+      latest.status !== null &&
+      isPollingWindow(latest.status, Date.now());
 
     const onVisibilityChange = () => {
       if (shouldPoll()) void check();
@@ -137,7 +139,7 @@ export const useDrawResults: UseDrawResults = (
     };
   }, [draw, demo, key]);
 
-  const current = state.key === key ? state : emptyState(key);
+  const current = state.key === key ? state : initialState(key);
   const { status, prizes } = current;
 
   const prizeFor = useCallback(

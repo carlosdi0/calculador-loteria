@@ -245,10 +245,111 @@ a.marca {
   box-shadow: var(--sombra);
 }
 
-.cargando {
-  margin: 0;
-  text-align: center;
-  color: var(--suave);
+/* Loading: grey shapes with the size of what is coming, still on purpose */
+.pantalla {
+  display: contents;
+}
+
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Keeps what follows below the fold, so it is never seen moving */
+  min-height: 100dvh;
+}
+
+.esqueleto-pestanas {
+  height: 60px;
+}
+
+.esqueleto-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 340px;
+}
+
+.hueso {
+  display: inline-block;
+  width: 75%;
+  max-width: 100%;
+  height: 0.8em;
+  border-radius: 6px;
+  background: var(--borde);
+  opacity: 0.6;
+}
+
+.hueso-titulo {
+  width: 55%;
+  height: 1.8rem;
+}
+
+.hueso-corto {
+  width: 45%;
+}
+
+.hueso-grande {
+  display: block;
+  width: 240px;
+  height: 1.84rem;
+  margin-inline: auto;
+}
+
+.hueso-numero {
+  width: 6rem;
+  height: 1.4rem;
+}
+
+.hueso-premio {
+  width: 4.5rem;
+}
+
+.hueso-bola {
+  width: 5.5rem;
+  height: 1.3rem;
+}
+
+/* The sort controls take two lines on a phone */
+.esqueleto-orden {
+  height: 108px;
+}
+
+@container (min-width: 420px) {
+  .esqueleto-orden {
+    height: 56px;
+  }
+}
+
+.esqueleto-terminaciones {
+  min-height: 273px;
+}
+
+.esqueleto-filas li {
+  grid-template-areas: none;
+}
+
+/* Only on the first load, never when moving between screens */
+.entrada > :not(dialog, .flotante),
+.aparece {
+  animation: aparecer 0.25s ease-out;
+}
+
+@keyframes aparecer {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+button,
+.menu a,
+.enlace-boton {
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
 }
 
 /* Draw tabs: readable both on the band and on the page */

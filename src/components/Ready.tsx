@@ -1,17 +1,26 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ScreenSkeleton } from "./Skeleton";
 import { useNow } from "./useNow";
 
+interface Props {
+  children: (now: number) => ReactNode;
+  /** The screen starts with the draw tabs. */
+  tabs?: boolean;
+}
+
 /** Renders its content only in the browser, where the current time is known. */
-export function Ready({ children }: { children: (now: number) => ReactNode }) {
+export function Ready({ children, tabs }: Props) {
   const now = useNow();
-  if (now === null) {
-    return (
-      <p className="tarjeta cargando" aria-live="polite">
-        Cargando…
-      </p>
-    );
-  }
-  return <>{children(now)}</>;
+  // Next hides a left screen instead of removing it, and showing it again would replay
+  // the animation: it is dropped once it has run.
+  const [animate, setAnimate] = useState(now === null);
+
+  if (now === null) return <ScreenSkeleton tabs={tabs} />;
+  return (
+    <div className={animate ? "pantalla entrada" : "pantalla"} onAnimationEnd={() => setAnimate(false)}>
+      {children(now)}
+    </div>
+  );
 }
