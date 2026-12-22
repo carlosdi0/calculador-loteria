@@ -1,13 +1,25 @@
 import type { DrawResultsState } from "@/lib/contracts";
 import type { DrawId } from "@/lib/domain/types";
-import { formatEuros } from "@/lib/draws/format";
-import { MAIN_PRIZE_TIERS } from "@/lib/draws/mainPrizes";
+import { formatCount, formatEuros } from "@/lib/draws/format";
+import { MAIN_PRIZE_TIERS, SMALL_PRIZE_TIERS, type PrizeTier } from "@/lib/draws/mainPrizes";
 
 interface Props {
   draw: DrawId;
   results: DrawResultsState;
   /** Numbers of the person, to mark the ones that got a main prize. */
   ownNumbers: ReadonlySet<string>;
+}
+
+function TierName({ tier }: { tier: PrizeTier }) {
+  return (
+    <p className="premio-nombre">
+      <strong>{tier.label}</strong>
+      <span>
+        {formatEuros(tier.perDecimoCents)} al décimo
+        {tier.count > 1 && ` · ${formatCount(tier.count)} premios`}
+      </span>
+    </p>
+  );
 }
 
 /** The big prizes of the draw: what they pay before the draw, the numbers once they come out. */
@@ -31,13 +43,7 @@ export function MainPrizes({ draw, results, ownNumbers }: Props) {
           const pending = tier.count - numbers.length;
           return (
             <li key={tier.id} className={tier.count > 1 ? "varios" : undefined}>
-              <p className="premio-nombre">
-                <strong>{tier.label}</strong>
-                <span>
-                  {formatEuros(tier.perDecimoCents)} al décimo
-                  {!hasResults && tier.count > 1 && ` · ${tier.count} números`}
-                </span>
-              </p>
+              <TierName tier={tier} />
               {hasResults && (
                 <p className="premio-numeros">
                   {numbers.map(({ number }) => (
@@ -56,6 +62,11 @@ export function MainPrizes({ draw, results, ownNumbers }: Props) {
             </li>
           );
         })}
+        {SMALL_PRIZE_TIERS[draw].map((tier) => (
+          <li key={tier.id}>
+            <TierName tier={tier} />
+          </li>
+        ))}
       </ul>
     </section>
   );

@@ -35,6 +35,16 @@ export const MAIN_PRIZE_TIERS: Record<DrawId, readonly PrizeTier[]> = {
 };
 
 /**
+ * Small prizes with too many numbers to list. Kept apart from the main tiers
+ * because its amount is shared with other prizes, so its numbers can't be told
+ * apart in the results.
+ */
+export const SMALL_PRIZE_TIERS: Record<DrawId, readonly PrizeTier[]> = {
+  navidad: [{ id: "pedrea", label: "La pedrea", perDecimoCents: euros(100), count: 1_794 }],
+  nino: [],
+};
+
+/**
  * Numbers that got one of the main prizes, highest first. A number can add
  * smaller prizes on top (an ending, a hundred), so each one goes to the
  * highest tier its total reaches rather than to an exact amount.
