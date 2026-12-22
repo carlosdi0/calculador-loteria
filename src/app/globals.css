@@ -356,7 +356,17 @@ a.marca {
 }
 
 .esqueleto-pestanas {
-  height: 60px;
+  grid-auto-rows: 52px;
+  color: var(--marca-suave);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.esqueleto-pestanas span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .esqueleto-tarjeta {
@@ -366,6 +376,32 @@ a.marca {
   justify-content: center;
   gap: 16px;
   min-height: 340px;
+}
+
+.esqueleto-resumen {
+  min-height: 458px;
+}
+
+.esqueleto-lateral {
+  min-height: 560px;
+}
+
+.esqueleto .lista-cabecera .hueso {
+  width: 9rem;
+  height: 1.3rem;
+}
+
+@container (min-width: 600px) {
+  .esqueleto-resumen {
+    min-height: 320px;
+  }
+}
+
+/* On a phone the form is in a sheet */
+@media (max-width: 999px) {
+  .esqueleto-form {
+    display: none;
+  }
 }
 
 .hueso {
@@ -408,35 +444,22 @@ a.marca {
   height: 1.3rem;
 }
 
-/* The sort controls take two lines on a phone */
-.esqueleto-orden {
-  height: 108px;
-}
-
-@container (min-width: 420px) {
-  .esqueleto-orden {
-    height: 56px;
-  }
-}
-
-.esqueleto-terminaciones {
-  min-height: 273px;
-}
-
 .esqueleto-filas li {
   grid-template-areas: none;
 }
 
-/* Only on the first load, never when moving between screens */
-.entrada > :not(dialog, .flotante),
-.aparece {
+/* Only on the first load. The cards stay put and just their content fades in. */
+.entrada .rotulo,
+.entrada .tarjeta > *,
+.entrada .lista-cabecera,
+.entrada .orden {
   animation: aparecer 0.25s ease-out;
 }
 
+/* Never from zero: an empty card would flash on slow phones */
 @keyframes aparecer {
   from {
-    transform: translateY(6px);
-    opacity: 0;
+    opacity: 0.4;
   }
 }
 

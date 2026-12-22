@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { DrawResultsState } from "@/lib/contracts";
 import type { DrawInfo, DrawPhase, Ticket } from "@/lib/domain/types";
 import { formatEuros } from "@/lib/draws/format";
@@ -60,7 +59,6 @@ function Countdown({ info, now }: Pick<Props, "info" | "now">) {
 
 export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoading = false, demo = false, onShowDemo }: Props) {
   const phase = currentPhase({ info, now, results, waiting });
-  const [revealResults, setRevealResults] = useState(waiting);
   const status = results.status;
   const hasResults = phase === "in_progress" || phase === "finished";
   const badge =
@@ -76,10 +74,7 @@ export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoadi
 
   return (
     <section className={`tarjeta resumen ${hasWinner ? "ganador" : ""}`} aria-live="polite">
-      <div
-        className={`resumen-principal${revealResults && phase !== null ? " aparece" : ""}`}
-        onAnimationEnd={(event) => event.target === event.currentTarget && setRevealResults(false)}
-      >
+      <div className="resumen-principal">
         {phase === null && (
           <>
             <span className="estado">Buscando resultados…</span>

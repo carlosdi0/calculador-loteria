@@ -8,6 +8,7 @@ import { readShareToken } from "@/lib/shares";
 import { DrawTabs } from "./DrawTabs";
 import { EndingsCard } from "./EndingsCard";
 import { MainPrizes } from "./MainPrizes";
+import { Reveal } from "./Reveal";
 import { ScreenSkeleton } from "./Skeleton";
 import { SummaryCard } from "./SummaryCard";
 import { TicketList } from "./TicketList";
@@ -45,7 +46,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
   const numbers = useMemo(() => new Set(visible.map((ticket) => ticket.number)), [visible]);
 
   return (
-    <>
+    <Reveal ready={!waiting} screen="home">
       <div className="aviso">
         <span>Estás viendo los números que alguien ha compartido contigo.</span>
         <Link href="/">Empezar mi propia lista</Link>
@@ -77,7 +78,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
           <MainPrizes draw={draw} results={results} waiting={waiting} ownNumbers={numbers} />
         </div>
       </div>
-    </>
+    </Reveal>
   );
 }
 
@@ -87,7 +88,7 @@ export function SharedView() {
   const list = useSharedList(hash === null ? null : readShareToken(hash));
 
   if (now === null || hash === null || list.loading) {
-    return <ScreenSkeleton tabs />;
+    return <ScreenSkeleton screen="home" />;
   }
   if (list.notFound) {
     return (

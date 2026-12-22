@@ -8,7 +8,7 @@ import { Ready } from "./Ready";
 
 export function AccountScreen() {
   return (
-    <Ready>
+    <Ready screen="account">
       {() => (
         <>
           <Notices />
