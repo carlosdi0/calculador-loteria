@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatEuros } from "./format";
+import { formatCount, formatEuros } from "./format";
 
 const nbsp = (text: string) => text.replace(" ", " ");
 
@@ -18,5 +18,12 @@ describe("formatEuros", () => {
     expect(formatEuros(100_000)).toBe(nbsp("1.000 €"));
     expect(formatEuros(40_000_000)).toBe(nbsp("400.000 €"));
     expect(formatEuros(123_456)).toBe(nbsp("1.234,56 €"));
+  });
+});
+
+describe("formatCount", () => {
+  it("groups thousands from four digits", () => {
+    expect(formatCount(8)).toBe("8");
+    expect(formatCount(1_794)).toBe("1.794");
   });
 });
