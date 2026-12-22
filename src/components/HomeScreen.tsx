@@ -11,7 +11,8 @@ import { MainPrizes } from "./MainPrizes";
 import { Notices } from "./Notices";
 import { PrizeTicker } from "./PrizeTicker";
 import { Ready } from "./Ready";
-import { EndingsSkeleton, ListSkeleton } from "./Skeleton";
+import { Reveal } from "./Reveal";
+import { ListSkeleton } from "./Skeleton";
 import { SummaryCard } from "./SummaryCard";
 import { TicketList } from "./TicketList";
 import { DEMO_YEAR, chooseDraw, useSeason } from "./useSeason";
@@ -41,7 +42,7 @@ function Home({ now }: { now: number }) {
   const ownNumbers = useMemo(() => new Set(visible.map((ticket) => ticket.number)), [visible]);
 
   return (
-    <>
+    <Reveal ready={!loading && !waiting} screen="home">
       <PrizeTicker draw={draw} year={info.year} results={results} />
       <Notices />
       {demo ? (
@@ -126,15 +127,14 @@ function Home({ now }: { now: number }) {
         />
 
         <div className="zona-lateral">
-          {loading && !demo && <EndingsSkeleton />}
           {ownNumbers.size > 0 && <EndingsCard numbers={ownNumbers} />}
           <MainPrizes draw={draw} results={results} waiting={waiting} ownNumbers={ownNumbers} />
         </div>
       </div>
-    </>
+    </Reveal>
   );
 }
 
 export function HomeScreen() {
-  return <Ready tabs>{(now) => <Home now={now} />}</Ready>;
+  return <Ready screen="home">{(now) => <Home now={now} />}</Ready>;
 }

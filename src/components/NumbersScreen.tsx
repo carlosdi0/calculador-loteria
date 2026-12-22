@@ -7,6 +7,7 @@ import { useTickets } from "@/hooks/useTickets";
 import { DrawTabs } from "./DrawTabs";
 import { Notices } from "./Notices";
 import { Ready } from "./Ready";
+import { Reveal } from "./Reveal";
 import { Sheet } from "./Sheet";
 import { ListSkeleton } from "./Skeleton";
 import { TicketForm } from "./TicketForm";
@@ -57,7 +58,7 @@ function Numbers({ now }: { now: number }) {
   );
 
   return (
-    <>
+    <Reveal ready={!loading && !waiting} screen="numbers">
       <Notices />
       <DrawTabs draws={draws} selected={draw} onSelect={chooseDraw} />
 
@@ -120,10 +121,10 @@ function Numbers({ now }: { now: number }) {
           />
         )}
       </Sheet>
-    </>
+    </Reveal>
   );
 }
 
 export function NumbersScreen() {
-  return <Ready tabs>{(now) => <Numbers now={now} />}</Ready>;
+  return <Ready screen="numbers">{(now) => <Numbers now={now} />}</Ready>;
 }
