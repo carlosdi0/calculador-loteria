@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="pagina con-menu">
+    <div className="pagina con-menu con-rotulo">
       <Header tagline="Apunta tus décimos y participaciones. El día del sorteo te decimos cuánto has ganado." />
       <main className="contenido">
         <HomeScreen />

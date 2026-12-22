@@ -180,6 +180,103 @@ a.marca {
   color: var(--marca-suave);
 }
 
+/* Prize ticker: lies over room the header always keeps, so showing it moves nothing */
+.con-rotulo {
+  position: relative;
+}
+
+.con-rotulo .hero {
+  padding-top: 56px;
+}
+
+.rotulo {
+  --foco: var(--oro-claro);
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  height: 40px;
+  background: var(--marca-fuerte);
+  color: var(--marca-suave);
+  font-size: 1rem;
+}
+
+.rotulo-ventana {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.rotulo-cinta {
+  display: flex;
+  width: max-content;
+  min-width: 200%;
+  height: 100%;
+  animation: pasar linear infinite;
+}
+
+.rotulo:hover .rotulo-cinta,
+.parado .rotulo-cinta {
+  animation-play-state: paused;
+}
+
+.rotulo ul {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rotulo li {
+  padding-inline: 24px;
+  white-space: nowrap;
+}
+
+.rotulo strong {
+  color: var(--oro-claro);
+  font-variant-numeric: tabular-nums;
+}
+
+.rotulo button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 0;
+  background: none;
+  color: var(--marca-suave);
+}
+
+.rotulo button:focus-visible {
+  outline-offset: -3px;
+}
+
+.rotulo svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+@keyframes pasar {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Without motion the line is moved by hand */
+@media (prefers-reduced-motion: reduce) {
+  .rotulo-ventana {
+    overflow-x: auto;
+  }
+
+  .rotulo ul[aria-hidden],
+  .rotulo button {
+    display: none;
+  }
+}
+
 /* Menu: a bar at the bottom on a phone, links in the header on a wide screen */
 .menu {
   --foco: var(--oro-claro);
@@ -1680,6 +1777,10 @@ button:disabled {
 
   .hero {
     padding-top: 40px;
+  }
+
+  .con-rotulo .hero {
+    padding-top: 64px;
   }
 
   .contenido {
