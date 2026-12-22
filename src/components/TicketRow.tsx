@@ -8,13 +8,16 @@ interface Props {
   prize: TicketPrize | null;
   /** True when the table has a prize column. */
   showPrize: boolean;
+  /** While the draw runs, a number without a prize can still win one. */
+  drawFinished: boolean;
   /** Without it the row is read-only. */
   onEdit?: () => void;
 }
 
 /** One number as a table row: columns on a wide table, two lines on a narrow one. */
-export function TicketRow({ ticket, prize, showPrize, onEdit }: Props) {
+export function TicketRow({ ticket, prize, showPrize, drawFinished, onEdit }: Props) {
   const won = prize !== null && prize.grossCents > 0;
+  const noPrizeLabel = drawFinished ? "Sin premio" : "De momento, nada";
   const decimos = isWholeDecimos(ticket.amountCents) ? ticket.amountCents / DECIMO_CENTS : 0;
 
   return (
@@ -26,7 +29,7 @@ export function TicketRow({ ticket, prize, showPrize, onEdit }: Props) {
       </span>
       {showPrize && (
         <span className="premio">
-          {prize && (won ? `+${formatEuros(prize.grossCents)}` : "Sin premio")}
+          {prize && (won ? `+${formatEuros(prize.grossCents)}` : noPrizeLabel)}
           {prize && won && decimos > 1 && <small>{formatEuros(prize.grossCents / decimos)} por décimo</small>}
         </span>
       )}
