@@ -75,6 +75,7 @@ function Numbers({ now }: { now: number }) {
           tickets={visible}
           results={results}
           waiting={waiting}
+          showEndings
           onEdit={(ticket) => setOpen({ mode: "edit", id: ticket.id })}
           status={
             <>
