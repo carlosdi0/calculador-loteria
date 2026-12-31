@@ -1,41 +1,21 @@
 import type { MainPrize, PrizeEnding } from "@/lib/domain/types";
 
+import { REFUND_DIGITS, type PrizeTable } from "./prizeTables";
+
 /**
- * Prizes of the ordinary draws, read from two public pages. PlayLoterías has
- * every category but lists an ending drawn twice (which pays twice) only once;
- * Comprobar Lotería repeats it and gives the total of the big numbers, but
- * leaves out part of the categories. Results are used only if both agree.
+ * Prizes of the ordinary draws. Comprobar Lotería gives the big numbers and the
+ * drawn endings; the rest comes from the prize table of that kind of draw. With
+ * a single source, the page is only used if it fits the table to the cent.
  */
 
-/** The digits a rule pays to, "del 38900 al 38999" included. */
-interface Range {
-  from: string;
-  to: string;
-  cents: number;
-  /** The winning number of the range does not collect it. */
-  except: string | null;
-}
-
-export interface FullList {
-  decimoCents: number;
-  main: MainPrize[];
-  neighbours: { number: string; cents: number }[];
-  ranges: Range[];
-  /** Drawn on their own. Each one appears once even if it was drawn twice. */
-  drawn: PrizeEnding[];
-  /** Last digits of a main prize, which that number does not collect. */
-  derived: (PrizeEnding & { except: string })[];
-}
-
-export interface CheckList {
-  /** Everything each big number collects. */
-  totals: Record<string, number>;
-  /** Drawn endings, repeated when drawn twice, plus every reintegro. */
+export interface PublishedList {
+  /** With everything each number collects, not only its main prize. */
+  main: { tierId: string; number: string; totalCents: number }[];
+  /** Repeated when drawn twice, plus every refund digit. */
   endings: PrizeEnding[];
 }
 
 export interface NationalPrizes {
-  decimoCents: number;
   prizesPerDecimoCents: Record<string, number>;
   endings: PrizeEnding[];
   mainPrizes: MainPrize[];
@@ -58,7 +38,7 @@ function toText(html: string): string {
     .trim();
 }
 
-/** "1.532,50 €" -> 153250. Null for anything else. */
+/** "1.532,50 €" and "6000,00 €" -> cents. Null for anything else. */
 function toCents(text: string): number | null {
   const match = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))? €$/.exec(text);
   if (!match) return null;
@@ -68,117 +48,93 @@ function toCents(text: string): number | null {
 
 function tableRows(html: string): string[][] {
   return [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) =>
-    [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(([, cell]) => cell),
+    [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(([, cell]) => toText(cell)),
   );
 }
 
 /** Null when the page is not the expected one or has a row we do not understand. */
-export function parsePlayLoterias(html: string, date: string): FullList | null {
-  const [year, month, day] = date.split("-");
-  if (!html.includes(`/loteria-nacional-resultados/dia-${day}-${month}-${year}/" />`)) return null;
-  const price = /décimo a ([\d.,]+\s€)/.exec(html);
-  const decimoCents = price && toCents(toText(price[1]));
-  const table = /<table class="pl-tabla pl-tabla--ln">([\s\S]*?)<\/table>/.exec(html);
-  if (!decimoCents || !table) return null;
-
-  const list: FullList = { decimoCents, main: [], neighbours: [], ranges: [], drawn: [], derived: [] };
-
-  for (const cells of tableRows(table[1])) {
-    if (cells[0] && toText(cells[0]) === "Categoría") continue;
-    if (cells.length !== 3) return null;
-    const category = toText(cells[0].replace(/<span class="pl-ln-explica">[\s\S]*?<\/span>/, ""));
-    const cents = toCents(toText(cells[2]));
-    const patterns = [...cells[1].matchAll(/<span class="pl-ln-patron">([\s\S]*?)<\/span>/g)].map(([, text]) => toText(text));
-    if (cents === null || patterns.length === 0) return null;
-    // "Centena del 1.er premio (38986)": the number the rule comes from.
-    const origin = /\((\d{5})\)$/.exec(category)?.[1] ?? null;
-
-    for (const pattern of patterns) {
-      const range = /^del (\d{5}) al (\d{5})$/.exec(pattern);
-      const derived = /^acaban en (\d{1,4})$/.exec(pattern);
-      if (range) list.ranges.push({ from: range[1], to: range[2], cents, except: origin });
-      else if (derived && origin) list.derived.push({ digits: derived[1], cents, except: origin });
-      else if (/^\d{5}$/.test(pattern) && TIERS[category]) {
-        list.main.push({ number: pattern, perDecimoCents: cents, tierId: TIERS[category] });
-      } else if (/^\d{5}$/.test(pattern) && category.startsWith("Aproximaciones")) {
-        list.neighbours.push({ number: pattern, cents });
-      } else if (/^\d{1,4}$/.test(pattern) && /extracción de [1-4] cifras?/i.test(category)) {
-        list.drawn.push({ digits: pattern, cents });
-      } else return null;
-    }
-  }
-  const has = (tierId: string) => list.main.some((prize) => prize.tierId === tierId);
-  return has("primero") && has("segundo") && list.drawn.length > 0 ? list : null;
-}
-
-/** Null when the page is not the expected one or has a row we do not understand. */
-export function parseComprobarLoteria(html: string, date: string): CheckList | null {
+export function parseComprobarLoteria(html: string, date: string): PublishedList | null {
   if (!html.includes(`<time datetime="${date}">`)) return null;
-  const list: CheckList = { totals: {}, endings: [] };
+  const list: PublishedList = { main: [], endings: [] };
 
-  for (const cells of tableRows(html).map((row) => row.map(toText))) {
+  for (const cells of tableRows(html)) {
     if (cells[0] === "Categoría" || cells[0] === "Terminación") continue;
-    const cents = toCents((cells.at(-1) ?? "").replace(/^(\d+)(,\d{2} €)$/, "$1$2"));
+    const cents = toCents(cells.at(-1) ?? "");
     if (cents === null) return null;
-    const big = cells.length === 2 && /· (\d{5})$/.exec(cells[0]);
-    if (big) list.totals[big[1]] = cents;
+    const big = cells.length === 2 && /^(.+) · (\d{5})$/.exec(cells[0]);
+    if (big && TIERS[big[1]]) list.main.push({ tierId: TIERS[big[1]], number: big[2], totalCents: cents });
     else if (cells.length === 3 && /^\d{1,4}$/.test(cells[0])) list.endings.push({ digits: cells[0], cents });
     else return null;
   }
-  return Object.keys(list.totals).length > 0 && list.endings.length > 0 ? list : null;
+  return list;
 }
 
-const key = ({ digits, cents }: PrizeEnding) => `${digits}:${cents}`;
-
-function numbersIn({ from, to }: Range): string[] {
-  const start = Number(from);
-  return Array.from({ length: Math.max(0, Number(to) - start + 1) }, (_, i) => String(start + i).padStart(5, "0"));
+/** Whether it has every prize of the table, no more and no less, at its amount. */
+function isComplete({ main, endings }: PublishedList, table: PrizeTable): boolean {
+  const ofLength = (length: number) => endings.filter(({ digits }) => digits.length === length);
+  const refunds = ofLength(1);
+  const first = main.find(({ tierId }) => tierId === "primero");
+  return (
+    first !== undefined &&
+    main.length === table.main.reduce((sum, { count }) => sum + count, 0) &&
+    table.main.every((tier) => main.filter(({ tierId }) => tierId === tier.tierId).length === tier.count) &&
+    ([2, 3, 4] as const).every((length) => {
+      const found = ofLength(length);
+      return found.length === table.drawn[length].count && found.every(({ cents }) => cents === table.drawn[length].cents);
+    }) &&
+    refunds.length === REFUND_DIGITS &&
+    new Set(refunds.map(({ digits }) => digits)).size === REFUND_DIGITS &&
+    refunds.every(({ cents }) => cents === table.decimoCents) &&
+    refunds.some(({ digits }) => first.number.endsWith(digits))
+  );
 }
 
-/** Null when the two lists contradict each other. */
-export function mergeNational(full: FullList, check: CheckList): NationalPrizes | null {
-  // Every reintegro is on the check list; only the one of the first prize is a derived ending.
-  const isReintegro = ({ digits }: PrizeEnding) => digits.length === 1;
-  const expected = new Set([...full.drawn, ...full.derived.filter(isReintegro)].map(key));
-  const seen = new Set(check.endings.map(key));
-  if (expected.size !== seen.size || [...expected].some((item) => !seen.has(item))) return null;
+function neighboursOf(number: string): string[] {
+  return [Number(number) - 1, Number(number) + 1].map((n) => String((n + 100_000) % 100_000).padStart(5, "0"));
+}
 
-  const derivedReintegros = new Set(full.derived.filter(isReintegro).map(key));
-  const drawn = check.endings.filter((ending) => !derivedReintegros.has(key(ending)));
-  const endings: PrizeEnding[] = [...drawn, ...full.derived.map(({ digits, cents }) => ({ digits, cents }))];
+function hundredOf(number: string): string[] {
+  return Array.from({ length: 100 }, (_, i) => number.slice(0, 3) + String(i).padStart(2, "0"));
+}
 
-  const listed = new Set([
-    ...full.main.map(({ number }) => number),
-    ...full.neighbours.map(({ number }) => number),
-    ...full.ranges.flatMap(numbersIn),
-  ]);
+/** Null when the published list does not fit the table. */
+export function buildNational(list: PublishedList, table: PrizeTable): NationalPrizes | null {
+  if (!isComplete(list, table)) return null;
+  const { main } = list;
+  const first = main.find(({ tierId }) => tierId === "primero")!.number;
 
-  const totalOf = (number: string): number => {
-    const add = <T extends { cents: number }>(items: T[], applies: (item: T) => boolean) =>
-      items.reduce((sum, item) => (applies(item) ? sum + item.cents : sum), 0);
-    return (
-      add(full.main.map((prize) => ({ ...prize, cents: prize.perDecimoCents })), (prize) => prize.number === number) +
-      add(full.neighbours, (neighbour) => neighbour.number === number) +
-      add(full.ranges, (range) => range.except !== number && number >= range.from && number <= range.to) +
-      add(drawn, ({ digits }) => number.endsWith(digits)) +
-      add(full.derived, ({ digits, except }) => except !== number && number.endsWith(digits))
-    );
-  };
+  const firstEndings: PrizeEnding[] = Object.entries(table.firstEndings).map(([length, cents]) => ({
+    digits: first.slice(-Number(length)),
+    cents,
+  }));
+  const endings = [...list.endings, ...firstEndings];
 
   const prizesPerDecimoCents: Record<string, number> = {};
-  for (const number of listed) prizesPerDecimoCents[number] = totalOf(number);
+  const pay = (number: string, cents: number) => {
+    prizesPerDecimoCents[number] = (prizesPerDecimoCents[number] ?? 0) + cents;
+  };
+  for (const tier of table.main) {
+    for (const { number } of main.filter(({ tierId }) => tierId === tier.tierId)) {
+      pay(number, tier.cents);
+      if (tier.neighbourCents) for (const near of neighboursOf(number)) pay(near, tier.neighbourCents);
+      if (tier.hundredCents) for (const near of hundredOf(number)) if (near !== number) pay(near, tier.hundredCents);
+    }
+  }
+  for (const number of Object.keys(prizesPerDecimoCents)) {
+    // The first prize does not collect its own endings, its refund included.
+    const applies = ({ digits }: PrizeEnding) => number.endsWith(digits) && !(number === first && digits.length === 1);
+    for (const { cents } of (number === first ? list.endings : endings).filter(applies)) pay(number, cents);
+  }
 
-  // The other site publishes what each big number collects in all: our sums must give the same.
-  const main = full.main.map(({ number }) => number);
-  const agree =
-    main.length === Object.keys(check.totals).length &&
-    main.every((number) => check.totals[number] === prizesPerDecimoCents[number]);
-  if (!agree) return null;
+  // The page adds up what each big number collects: our sums must give the same.
+  if (main.some(({ number, totalCents }) => prizesPerDecimoCents[number] !== totalCents)) return null;
 
+  const centsOf = new Map(table.main.map(({ tierId, cents }) => [tierId, cents]));
   return {
-    decimoCents: full.decimoCents,
     prizesPerDecimoCents,
     endings,
-    mainPrizes: [...full.main].sort((a, b) => b.perDecimoCents - a.perDecimoCents || a.number.localeCompare(b.number)),
+    mainPrizes: main
+      .map(({ tierId, number }) => ({ tierId, number, perDecimoCents: centsOf.get(tierId)! }))
+      .sort((a, b) => b.perDecimoCents - a.perDecimoCents || a.number.localeCompare(b.number)),
   };
 }

@@ -1,5 +1,6 @@
 import type { DrawResultsState } from "@/lib/contracts";
 import type { DrawInfo, PrizeEnding } from "@/lib/domain/types";
+import { canCheckPrizes } from "@/lib/draws/calendar";
 import { formatCount, formatEuros } from "@/lib/draws/format";
 import { getSmallTiers, getTiers, type PrizeTier } from "@/lib/draws/mainPrizes";
 
@@ -90,9 +91,11 @@ export function MainPrizes({ info, results, waiting, ownNumbers }: Props) {
       <p className="ayuda">
         {hasResults
           ? whenOut
-          : isNational
-            ? "Tras el sorteo verás aquí los números y las terminaciones con premio."
-            : "El día del sorteo verás aquí los números premiados."}
+          : !canCheckPrizes(info)
+            ? "Los demás premios de este sorteo especial aún no los conocemos."
+            : isNational
+              ? "Tras el sorteo verás aquí los números y las terminaciones con premio."
+              : "El día del sorteo verás aquí los números premiados."}
       </p>
       <ul className="premios-lista">
         {getTiers(info, results.mainPrizes).map((tier) => {

@@ -1,6 +1,13 @@
 import type { DrawInfo, MainPrize } from "@/lib/domain/types";
 
 import { madridInstant } from "./madrid";
+import {
+  SATURDAY_TABLE,
+  SPECIAL_130_TABLE,
+  SPECIAL_150_TABLE,
+  THURSDAY_TABLE,
+  type PrizeTable,
+} from "./prizeTables";
 
 /**
  * Lotería Nacional draws other than Navidad and El Niño. SELAE publishes them
@@ -13,25 +20,27 @@ export const CALENDAR_END = "2027-03-31";
 interface Programme {
   time: string;
   decimoCents: number;
-  firstCents: number;
-  /** Absent when it has not been confirmed. */
-  secondCents?: number;
+  main: { tierId: string; cents: number }[];
+  /** Absent until SELAE publishes it: without it the prizes cannot be worked out. */
+  table?: PrizeTable;
 }
 
 const euros = (amount: number) => amount * 100;
 
-const THURSDAY: Programme = {
-  time: "21:00",
-  decimoCents: euros(3),
-  firstCents: euros(30_000),
-  secondCents: euros(6_000),
-};
-const SATURDAY: Programme = {
-  time: "13:00",
-  decimoCents: euros(6),
-  firstCents: euros(60_000),
-  secondCents: euros(12_000),
-};
+const withTable = (time: string, table: PrizeTable): Programme => ({
+  time,
+  decimoCents: table.decimoCents,
+  main: table.main,
+  table,
+});
+const withoutTable = (time: string, decimoCents: number, firstCents: number): Programme => ({
+  time,
+  decimoCents,
+  main: [{ tierId: "primero", cents: firstCents }],
+});
+
+const THURSDAY = withTable("21:00", THURSDAY_TABLE);
+const SATURDAY = withTable("13:00", SATURDAY_TABLE);
 
 /** Ordinary Saturdays that have no draw. */
 const NO_DRAW = new Set([
@@ -51,51 +60,16 @@ const EARLY_THURSDAYS: Record<string, string> = {
 };
 
 const SPECIALS: Record<string, Programme & { label: string }> = {
-  "2026-10-12": {
-    label: "Extraordinario del Día de la Hispanidad",
-    time: "13:00",
-    decimoCents: euros(15),
-    firstCents: euros(130_000),
-    secondCents: euros(25_000),
-  },
-  "2026-11-07": {
-    label: "Extraordinario de La Cultura",
-    time: "13:00",
-    decimoCents: euros(15),
-    firstCents: euros(150_000),
-    secondCents: euros(30_000),
-  },
-  "2026-12-06": {
-    label: "Extraordinario de la Constitución",
-    time: "13:00",
-    decimoCents: euros(15),
-    firstCents: euros(130_000),
-    secondCents: euros(25_000),
-  },
+  "2026-10-12": { label: "Extraordinario del Día de la Hispanidad", ...withTable("13:00", SPECIAL_130_TABLE) },
+  "2026-11-07": { label: "Extraordinario de La Cultura", ...withTable("13:00", SPECIAL_150_TABLE) },
+  "2026-12-06": { label: "Extraordinario de la Constitución", ...withTable("13:00", SPECIAL_130_TABLE) },
   "2027-01-16": {
     label: "Extraordinario 80 aniversario de La Quiniela",
-    time: "13:00",
-    decimoCents: euros(15),
-    firstCents: euros(150_000),
+    ...withoutTable("13:00", euros(15), euros(150_000)),
   },
-  "2027-01-23": {
-    label: "Especial Niños de San Ildefonso",
-    time: "13:00",
-    decimoCents: euros(12),
-    firstCents: euros(100_000),
-  },
-  "2027-02-14": {
-    label: "Extraordinario de San Valentín",
-    time: "21:00",
-    decimoCents: euros(15),
-    firstCents: euros(130_000),
-  },
-  "2027-03-20": {
-    label: "Extraordinario del Día del Padre",
-    time: "13:00",
-    decimoCents: euros(15),
-    firstCents: euros(130_000),
-  },
+  "2027-01-23": { label: "Especial Niños de San Ildefonso", ...withoutTable("13:00", euros(12), euros(100_000)) },
+  "2027-02-14": { label: "Extraordinario de San Valentín", ...withoutTable("21:00", euros(15), euros(130_000)) },
+  "2027-03-20": { label: "Extraordinario del Día del Padre", ...withoutTable("13:00", euros(15), euros(130_000)) },
 };
 
 const DAY_MS = 86_400_000;
@@ -144,13 +118,17 @@ export function isSpecialDraw(info: Pick<DrawInfo, "draw" | "date">): boolean {
   return info.draw !== "nacional" || info.date in SPECIALS;
 }
 
-/** What the main prizes will pay, for before the draw. */
-export function expectedMainPrizes(date: string): Omit<MainPrize, "number">[] {
-  const programme = programmeOf(date);
-  if (!programme) return [];
-  return [
-    { tierId: "primero", perDecimoCents: programme.firstCents },
-    ...(programme.secondCents ? [{ tierId: "segundo", perDecimoCents: programme.secondCents }] : []),
-  ];
+/** Null when we do not know yet everything the draw pays. */
+export function getPrizeTable(date: string): PrizeTable | null {
+  return programmeOf(date)?.table ?? null;
 }
 
+/** Whether the app will be able to tell what each number has won. */
+export function canCheckPrizes(info: Pick<DrawInfo, "draw" | "date">): boolean {
+  return info.draw !== "nacional" || getPrizeTable(info.date) !== null;
+}
+
+/** What the main prizes will pay, for before the draw. */
+export function expectedMainPrizes(date: string): Omit<MainPrize, "number">[] {
+  return (programmeOf(date)?.main ?? []).map(({ tierId, cents }) => ({ tierId, perDecimoCents: cents }));
+}

@@ -103,19 +103,19 @@ el fichero se ha modificado el mismo día. El acceso está aislado en
 
 ### Los demás sorteos
 
-El servidor lee dos páginas públicas y solo da el resultado por bueno si
-coinciden (`src/lib/draws/national.ts`):
+El servidor lee [Comprobar Lotería](https://comprobarloteria.com/loteria-nacional/),
+que publica los premios grandes y las terminaciones sorteadas. Las centenas, las
+aproximaciones y las terminaciones del primer premio se calculan con la tabla de
+cada tipo de sorteo (`src/lib/draws/prizeTables.ts`), comprobada con 18 sorteos
+reales.
 
-- [PlayLoterías](https://www.playloterias.com/loteria-nacional-resultados/): todas
-  las categorías, pero una terminación que sale dos veces (y paga doble) aparece
-  una sola vez.
-- [Comprobar Lotería](https://comprobarloteria.com/loteria-nacional/): repite esas
-  terminaciones y da el total de los premios grandes, que tiene que cuadrar con
-  nuestra suma.
+La página solo se usa si encaja con la tabla: el número exacto de premios de cada
+clase, sus importes y el total de cada premio grande. Si no, la app dice que aún
+no puede comprobar los números, nunca que no hay premio. Se consulta como mucho
+cada 5 minutos mientras no hay resultado y una vez por semana cuando ya lo hay.
 
-Si no coinciden, falta una o cambia su diseño, la app dice que aún no puede
-comprobar los números, nunca que no hay premio. Se consultan como mucho cada 5
-minutos mientras no hay resultado y una vez por semana cuando ya lo hay. No
+**Los sorteos especiales tienen cada uno su tabla.** Mientras no se añada en
+`calendar.ts`, dejan apuntar números pero no calculan premios. Tampoco se
 contempla el premio especial a una fracción y serie de algunos extraordinarios.
 
 ### Comprobación
