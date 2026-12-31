@@ -1,8 +1,8 @@
 # Calculador de Lotería
 
 Web sencilla para apuntar los décimos y participaciones de la **Lotería de
-Navidad** (22 de diciembre) y del **Sorteo de El Niño** (6 de enero) y ver, el
-día del sorteo, cuánto has ganado: premio, lo que se queda Hacienda y el
+Navidad**, **El Niño** y los demás sorteos de **Lotería Nacional** (jueves,
+sábados y especiales) y ver, tras el sorteo, cuánto has ganado: premio, lo que se queda Hacienda y el
 balance frente a lo jugado.
 
 - **Sin cuenta por defecto.** Los números se guardan solo en el navegador; no
@@ -11,7 +11,8 @@ balance frente a lo jugado.
   dispositivos.
 - **Compartir** (con cuenta): un enlace de solo lectura con tus números. Se
   puede apagar cuando quieras.
-- Durante el sorteo los resultados se actualizan solos cada minuto.
+- En Navidad y El Niño los resultados se actualizan solos cada minuto. En los
+  demás sorteos aparecen unas horas después.
 - **Se puede instalar** en el móvil o el ordenador como una app (necesita
   conexión: no funciona sin internet).
 - Incluye un ejemplo con los resultados reales de Navidad 2025.
@@ -32,7 +33,7 @@ servidor que comprueban la sesión en cada petición.
 | `/cuenta` | Cuenta opcional y enlace para compartir |
 | `/compartido#<token>` | Vista de solo lectura de una lista compartida |
 | `/privacidad` | Qué se guarda y dónde |
-| `GET /api/sorteo/[draw]/estado` | Estado del sorteo (`navidad` o `nino`) |
+| `GET /api/sorteo/[draw]/estado` | Estado del sorteo (`navidad`, `nino` o el día de otro sorteo, `2026-12-31`) |
 | `GET /api/sorteo/[draw]/premios` | Lista completa de premios por décimo |
 | `/api/auth/*` | Inicio de sesión (proxy de Neon Auth) |
 | `/api/tickets`, `/api/share`, `/api/account` | Números, enlace y cuenta del usuario con sesión |
@@ -78,7 +79,16 @@ vuelve a generarlos (necesita Chrome):
 node scripts/make-icons.mjs
 ```
 
+## Calendario de sorteos
+
+Los jueves, sábados y especiales están en `src/lib/draws/calendar.ts`, con su
+hora y el precio del décimo. SELAE los publica por trimestres, así que **hay que
+ampliar ese fichero cada tres meses**. Ahora llega hasta el **31 de marzo de
+2027**.
+
 ## Fuente de premios
+
+### Navidad y El Niño
 
 No hay API oficial pública: la web de SELAE bloquea las peticiones automáticas
 y la API histórica de El País está cerrada. Se usa
@@ -90,6 +100,25 @@ La fuente sigue mostrando el sorteo anterior hasta que se actualiza. Por eso
 solo se confía en ella cuando el año que declara coincide con el del sorteo y
 el fichero se ha modificado el mismo día. El acceso está aislado en
 `src/lib/draws/source.ts` para poder cambiarla.
+
+### Los demás sorteos
+
+El servidor lee dos páginas públicas y solo da el resultado por bueno si
+coinciden (`src/lib/draws/national.ts`):
+
+- [PlayLoterías](https://www.playloterias.com/loteria-nacional-resultados/): todas
+  las categorías, pero una terminación que sale dos veces (y paga doble) aparece
+  una sola vez.
+- [Comprobar Lotería](https://comprobarloteria.com/loteria-nacional/): repite esas
+  terminaciones y da el total de los premios grandes, que tiene que cuadrar con
+  nuestra suma.
+
+Si no coinciden, falta una o cambia su diseño, la app dice que aún no puede
+comprobar los números, nunca que no hay premio. Se consultan como mucho cada 5
+minutos mientras no hay resultado y una vez por semana cuando ya lo hay. No
+contempla el premio especial a una fracción y serie de algunos extraordinarios.
+
+### Comprobación
 
 El navegador descarga la lista completa de premios y la cruza en local: los
 números de cada persona no se envían a ningún sitio para comprobarlos.
