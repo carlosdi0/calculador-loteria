@@ -8,6 +8,7 @@ function ticket(n: number): Ticket {
     id: `id-${n}`,
     draw: "navidad",
     year: 2026,
+    date: "2026-12-22",
     number: String(n).padStart(5, "0"),
     amountCents: 2000,
     note: "",

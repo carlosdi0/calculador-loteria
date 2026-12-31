@@ -1,4 +1,6 @@
-import type { DrawId } from "@/lib/domain/types";
+import type { DrawId, DrawInfo, MainPrize } from "@/lib/domain/types";
+
+import { expectedMainPrizes } from "./calendar";
 
 export interface PrizeTier {
   id: string;
@@ -12,16 +14,13 @@ export interface PrizeTier {
   count: number;
 }
 
-export interface MainPrize {
-  number: string;
-  perDecimoCents: number;
-  tierId: string;
-}
+/** Draws with a fixed prize programme, known by heart. */
+type SeasonDrawId = Exclude<DrawId, "nacional">;
 
 const euros = (amount: number) => amount * 100;
 
 /** Highest first. Amounts per décimo as set by the official prize programme. */
-export const MAIN_PRIZE_TIERS: Record<DrawId, readonly PrizeTier[]> = {
+export const MAIN_PRIZE_TIERS: Record<SeasonDrawId, readonly PrizeTier[]> = {
   navidad: [
     { id: "gordo", label: "El Gordo", perDecimoCents: euros(400_000), count: 1 },
     { id: "segundo", label: "Segundo premio", perDecimoCents: euros(125_000), count: 1 },
@@ -41,7 +40,7 @@ export const MAIN_PRIZE_TIERS: Record<DrawId, readonly PrizeTier[]> = {
  * because its amount is shared with other prizes, so its numbers can't be told
  * apart in the results.
  */
-export const SMALL_PRIZE_TIERS: Record<DrawId, readonly PrizeTier[]> = {
+export const SMALL_PRIZE_TIERS: Record<SeasonDrawId, readonly PrizeTier[]> = {
   navidad: [{ id: "pedrea", label: "La pedrea", perDecimoCents: euros(100), count: 1_794 }],
   nino: [],
 };
@@ -51,7 +50,7 @@ export const SMALL_PRIZE_TIERS: Record<DrawId, readonly PrizeTier[]> = {
  * smaller prizes on top (an ending, a hundred), so each one goes to the
  * highest tier its total reaches rather than to an exact amount.
  */
-export function getMainPrizes(draw: DrawId, prizesPerDecimoCents: Record<string, number>): MainPrize[] {
+export function getMainPrizes(draw: SeasonDrawId, prizesPerDecimoCents: Record<string, number>): MainPrize[] {
   const tiers = MAIN_PRIZE_TIERS[draw];
   const lowest = tiers[tiers.length - 1].perDecimoCents;
   const found: MainPrize[] = [];
@@ -63,4 +62,39 @@ export function getMainPrizes(draw: DrawId, prizesPerDecimoCents: Record<string,
   }
 
   return found.sort((a, b) => b.perDecimoCents - a.perDecimoCents || a.number.localeCompare(b.number));
+}
+
+const NATIONAL_LABELS: Record<string, Pick<PrizeTier, "label" | "singular">> = {
+  primero: { label: "Primer premio" },
+  segundo: { label: "Segundo premio" },
+  tercero: { label: "Tercer premio" },
+  cinco: { label: "Premios a las 5 cifras", singular: "Premio a las 5 cifras" },
+};
+
+/**
+ * What to list as main prizes. The programme of an ordinary draw changes with
+ * the day, so once there are results they say what was paid.
+ */
+export function getTiers(info: Pick<DrawInfo, "draw" | "date">, found: readonly MainPrize[]): readonly PrizeTier[] {
+  if (info.draw !== "nacional") return MAIN_PRIZE_TIERS[info.draw];
+  if (found.length === 0) {
+    return expectedMainPrizes(info.date).map(({ tierId, perDecimoCents }) => ({
+      id: tierId,
+      ...NATIONAL_LABELS[tierId],
+      perDecimoCents,
+      count: 1,
+    }));
+  }
+  const tiers = new Map<string, PrizeTier>();
+  for (const { tierId, perDecimoCents } of found) {
+    const tier = tiers.get(tierId);
+    if (tier) tier.count++;
+    else tiers.set(tierId, { id: tierId, ...NATIONAL_LABELS[tierId], perDecimoCents, count: 1 });
+  }
+  return [...tiers.values()];
+}
+
+/** Small prizes shown by name only. */
+export function getSmallTiers(draw: DrawId): readonly PrizeTier[] {
+  return draw === "nacional" ? [] : SMALL_PRIZE_TIERS[draw];
 }

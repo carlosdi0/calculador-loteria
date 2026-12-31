@@ -2,28 +2,28 @@
 
 import { useState } from "react";
 import type { DrawResultsState } from "@/lib/contracts";
-import type { DrawId } from "@/lib/domain/types";
+import type { DrawInfo } from "@/lib/domain/types";
 import { formatEuros } from "@/lib/draws/format";
-import { MAIN_PRIZE_TIERS } from "@/lib/draws/mainPrizes";
+import { getTiers } from "@/lib/draws/mainPrizes";
 import { getPlaces } from "@/lib/draws/places";
 
 const SECONDS_PER_PRIZE = 9;
 const MIN_SECONDS = 24;
 
 interface Props {
-  draw: DrawId;
-  year: number;
+  info: DrawInfo;
   results: DrawResultsState;
 }
 
 /** A line at the very top with the main prizes passing by, once there are any. */
-export function PrizeTicker({ draw, year, results }: Props) {
+export function PrizeTicker({ info, results }: Props) {
   const [paused, setPaused] = useState(false);
   if (results.mainPrizes.length === 0) return null;
 
+  const tiers = getTiers(info, results.mainPrizes);
   const items = results.mainPrizes.map(({ number, tierId }) => {
-    const tier = MAIN_PRIZE_TIERS[draw].find(({ id }) => id === tierId);
-    const places = getPlaces(draw, year, number);
+    const tier = tiers.find(({ id }) => id === tierId);
+    const places = getPlaces(info.draw, info.year, number);
     return (
       <li key={number}>
         {tier?.singular ?? tier?.label} <strong>{number}</strong>

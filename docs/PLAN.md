@@ -1,8 +1,8 @@
 # Plan: Controla tu Lotería
 
-Web para apuntar los décimos y participaciones de la **Lotería de Navidad**
-(22 de diciembre) y del **Sorteo de El Niño** (6 de enero) y ver, el día del
-sorteo, si están premiados.
+Web para apuntar los décimos y participaciones de la **Lotería de Navidad**, de
+**El Niño** y de los demás sorteos de **Lotería Nacional**, y ver si están
+premiados.
 
 ## Punto de partida
 
@@ -58,16 +58,20 @@ Trampas conocidas:
   interfaz (`ResultsSource`) para poder cambiarla, y la interfaz enlaza siempre
   a la comprobación oficial.
 
+Los sorteos de jueves, sábados y especiales usan otras dos fuentes que se
+contrastan entre sí. Ver «Fuente de premios» en el [`README`](../README.md).
+
 ## Modelo de datos
 
 ```
 tickets
   id           uuid pk
   user_id      uuid -> neon_auth."user" (on delete cascade)
-  draw         'navidad' | 'nino'
+  draw         'navidad' | 'nino' | 'nacional'
+  draw_date    día del sorteo; nunca hay dos el mismo día, así que lo identifica
   year         año del sorteo (Navidad 2026, El Niño 2027)
   number       5 dígitos con ceros a la izquierda
-  amount_cents importe jugado en céntimos (décimo = 2000)
+  amount_cents importe jugado en céntimos (el décimo va de 3 a 20 €)
   note         texto libre, máx. 200
   created_at
 ```
@@ -89,7 +93,8 @@ shares
 - Quien abre el enlace lee con `POST /api/compartido` (token en el cuerpo) y
   no puede cambiar nada. Borrar la fila apaga el enlace.
 
-Premio de un décimo apuntado = premio por décimo × importe jugado / 20 €.
+Premio de un décimo apuntado = premio por décimo × importe jugado / precio
+del décimo.
 Retención de Hacienda: 20 % sobre lo que pase de 40.000 € por décimo,
 prorrateado por la parte jugada.
 
@@ -134,8 +139,12 @@ cuenta y se borran del dispositivo.
     sube desde abajo. "Editar" abre el mismo formulario con los datos del
     número para cambiarlo o quitarlo.
   - **Mi cuenta** (`/cuenta`): cuenta opcional, compartir y borrar.
-- El sorteo elegido en las pestañas Navidad / El Niño se mantiene al cambiar
+- Las pestañas dejan a mano tres sorteos (el último, el siguiente y el próximo
+  con números o especial). La cuarta, «Otros sorteos», abre la lista completa,
+  separada en próximos y ya celebrados. El sorteo elegido se mantiene al cambiar
   de pantalla.
+- Al abrir se ve el sorteo recién celebrado con números apuntados o, si no, el
+  siguiente que los tenga.
 - En pantallas anchas cada pantalla usa dos columnas; en móvil, una.
 - Los números se listan en una tabla (número, lo que juegas, nota y, el día
   del sorteo, premio) pensada para leer muchos de un vistazo. En móvil cada

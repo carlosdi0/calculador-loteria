@@ -1,7 +1,6 @@
 type Screen = "home" | "numbers" | "account";
 
-const TABS = ["Navidad", "El Niño"];
-const TAB_DATES = ["22 dic", "6 ene"];
+const TABS = 4;
 
 function CardSkeleton({ className }: { className: string }) {
   return (
@@ -49,10 +48,9 @@ export function ScreenSkeleton({ screen }: { screen: Screen }) {
     <div className="esqueleto">
       {screen !== "account" && (
         <div className="pestanas esqueleto-pestanas" aria-hidden="true">
-          {TABS.map((name, index) => (
-            <span key={name}>
-              {name}
-              <small>{TAB_DATES[index]}</small>
+          {Array.from({ length: TABS }, (_, index) => (
+            <span key={index}>
+              <span className="hueso" />
             </span>
           ))}
         </div>

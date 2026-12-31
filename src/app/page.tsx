@@ -17,12 +17,13 @@ export default function Home() {
         <section className="tarjeta texto-largo" aria-labelledby="como-funciona">
           <h2 id="como-funciona">Cómo funciona</h2>
           <p>
-            Apunta el número de cada décimo o participación de la <strong>Lotería de Navidad</strong> (22 de
-            diciembre) o del <strong>Sorteo de El Niño</strong> (6 de enero) y cuánto juegas en él. No hace falta
-            cuenta: se guardan en tu navegador.
+            Elige el sorteo y apunta el número de cada décimo o participación: <strong>Lotería de Navidad</strong>,{" "}
+            <strong>El Niño</strong> o cualquier sorteo de <strong>Lotería Nacional</strong> de los jueves, los sábados
+            y los especiales. No hace falta cuenta: se guardan en tu navegador.
           </p>
           <p>
-            El día del sorteo los resultados se actualizan solos cada minuto. Verás qué le ha tocado a cada número, lo
+            En Navidad y El Niño los resultados se actualizan solos cada minuto. En los demás sorteos aparecen unas
+            horas después. Verás qué le ha tocado a cada número, lo
             que se queda Hacienda y si ganas o pierdes frente a lo que has jugado.
           </p>
         </section>

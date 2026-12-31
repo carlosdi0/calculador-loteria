@@ -18,11 +18,16 @@ sesión en el servidor y consultan Postgres. No se usa la Data API.
    <https://neon.com/docs/auth/overview>
 
 3. **Ejecuta el SQL.** En el editor SQL de Neon ejecuta, por este orden,
-   `db/migrations/0001_init.sql` y `db/migrations/0002_shares.sql`. Crean las
+   `db/migrations/0001_init.sql`, `db/migrations/0002_shares.sql` y
+   `db/migrations/0003_national_draws.sql`. Crean las
    tablas `tickets` y `shares` (con clave foránea a los usuarios, en cascada),
    el límite de 300 décimos por usuario y activan RLS sin políticas: solo el
    rol propietario con el que se conecta el servidor puede tocarlas. Se pueden
    volver a ejecutar sin problema.
+
+   También se pueden lanzar desde la terminal, una a una:
+   `node --env-file=.env.local scripts/migrate.mjs db/migrations/0003_national_draws.sql`.
+   **La 0003 va antes de desplegar** la versión que la usa.
 
 4. **Variables de entorno.** En `.env.local` (y en el alojamiento), como en
    `.env.example`:

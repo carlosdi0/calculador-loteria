@@ -1,16 +1,19 @@
 // Shared domain types. This file is the contract between the data layer,
 // the results layer and the UI: change it only by agreement of all three.
 
-export type DrawId = "navidad" | "nino";
+/** "nacional" is every other Lotería Nacional draw: Thursdays, Saturdays and specials. */
+export type DrawId = "navidad" | "nino" | "nacional";
 
 export interface Ticket {
   id: string;
   draw: DrawId;
   /** Year the draw is held: Navidad 2026 -> 2026, El Niño 2027 -> 2027. */
   year: number;
+  /** Day of the draw, "2026-12-31". There is never more than one draw a day, so it identifies it. */
+  date: string;
   /** Exactly 5 digits, zero-padded ("00048"). */
   number: string;
-  /** Amount played in euro cents. A full décimo is 2000. */
+  /** Amount played in euro cents. What a full décimo costs depends on the draw. */
   amountCents: number;
   /** Free text ("lo juego con Ana", "el del bar"). Max NOTE_MAX_LENGTH chars. */
   note: string;
@@ -20,11 +23,12 @@ export interface Ticket {
 
 export type TicketInput = Pick<
   Ticket,
-  "draw" | "year" | "number" | "amountCents" | "note"
+  "draw" | "year" | "date" | "number" | "amountCents" | "note"
 >;
 
 export type TicketPatch = Partial<Pick<Ticket, "number" | "amountCents" | "note">>;
 
+/** Price of a décimo of Navidad and El Niño. Other draws: DrawInfo.decimoCents. */
 export const DECIMO_CENTS = 2000;
 export const NOTE_MAX_LENGTH = 200;
 export const MAX_AMOUNT_CENTS = 2_000_000;
@@ -42,10 +46,14 @@ export type DrawPhase = "upcoming" | "awaiting_data" | "in_progress" | "finished
 export interface DrawInfo {
   draw: DrawId;
   year: number;
+  /** Day of the draw in Madrid, "2026-12-31". */
+  date: string;
   /** ISO 8601 with offset, e.g. "2026-12-22T09:00:00+01:00". */
   drawDate: string;
-  /** Human name in Spanish: "Lotería de Navidad" / "Sorteo de El Niño". */
+  /** Human name in Spanish: "Lotería de Navidad", "Sorteo del jueves"... */
   label: string;
+  /** Price of one décimo, in cents. */
+  decimoCents: number;
 }
 
 /** Body of GET /api/sorteo/[draw]/estado */
@@ -71,6 +79,26 @@ export interface DrawResults extends DrawStatus {
    * in_progress or finished.
    */
   prizesPerDecimoCents: Record<string, number>;
+  /**
+   * Prizes by ending. They add up, and only count for numbers that are not in
+   * `prizesPerDecimoCents`, whose amount is already the total.
+   */
+  endings: PrizeEnding[];
+  /** Numbers with a main prize, highest first. */
+  mainPrizes: MainPrize[];
+}
+
+export interface PrizeEnding {
+  /** 1 to 4 digits. The same ending can be drawn twice, and then it pays twice. */
+  digits: string;
+  cents: number;
+}
+
+export interface MainPrize {
+  number: string;
+  /** What the prize itself pays, without smaller ones the number may add. */
+  perDecimoCents: number;
+  tierId: string;
 }
 
 export interface TicketPrize {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTickets } from "@/hooks/useTickets";
+import { drawInSentence } from "./display";
 import { DrawTabs } from "./DrawTabs";
 import { Notices } from "./Notices";
 import { Ready } from "./Ready";
@@ -40,27 +41,32 @@ function StorageNote() {
 
 function Numbers({ now }: { now: number }) {
   const { tickets, loading, error, add, update, remove } = useTickets();
-  const { draw, info, draws, results, waiting } = useSeason(now);
+  const season = useSeason(now, tickets);
+  const { info, visible, results, waiting } = season;
   const wide = useWide();
   const [open, setOpen] = useState<Open>(null);
-  const visible = tickets.filter((t) => t.draw === draw && t.year === info.year);
   const editing = open?.mode === "edit" ? tickets.find((ticket) => ticket.id === open.id) : undefined;
   const close = () => setOpen(null);
+  /** The draw on screen depends on which ones have numbers: stay on this one when they change. */
+  const stay = () => chooseDraw(info.date);
 
   const addForm = (titleId: string) => (
     <TicketForm
       titleId={titleId}
-      drawLabel={info.label}
-      year={info.year}
+      key={info.date}
+      info={info}
       waiting={loading}
-      onSubmit={(values) => add({ draw, year: info.year, ...values })}
+      onSubmit={(values) => {
+        stay();
+        return add({ draw: info.draw, year: info.year, date: info.date, ...values });
+      }}
     />
   );
 
   return (
     <Reveal ready={!loading && !waiting} screen="numbers">
       <Notices />
-      <DrawTabs draws={draws} selected={draw} onSelect={chooseDraw} />
+      <DrawTabs {...season} now={now} />
 
       <div className="tablero tablero-numeros">
         {wide && (
@@ -71,8 +77,9 @@ function Numbers({ now }: { now: number }) {
         )}
 
         <TicketList
-          title={`Apuntados para ${draw === "navidad" ? "Navidad" : "El Niño"}`}
+          title={`Apuntados para ${drawInSentence(info)}`}
           tickets={visible}
+          decimoCents={info.decimoCents}
           results={results}
           waiting={waiting}
           showEndings
@@ -113,11 +120,13 @@ function Numbers({ now }: { now: number }) {
           <TicketForm
             key={editing.id}
             titleId={SHEET_TITLE_ID}
-            drawLabel={info.label}
-            year={editing.year}
+            info={info}
             editing={editing}
             onSubmit={(values) => update(editing.id, values)}
-            onRemove={() => remove(editing.id)}
+            onRemove={() => {
+              stay();
+              return remove(editing.id);
+            }}
             onDone={close}
           />
         )}

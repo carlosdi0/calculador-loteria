@@ -1,6 +1,6 @@
 import { MAX_TICKETS_PER_USER, type Ticket } from "@/lib/domain/types";
 import { StoreError, type ClaimableStore } from "./store";
-import { isTicket } from "./validation";
+import { isTicket, withDrawDay } from "./validation";
 
 export const LOCAL_STORAGE_KEY = "ctl.tickets.v1";
 
@@ -32,7 +32,7 @@ function readAll(): Ticket[] {
   if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isTicket) : [];
+    return Array.isArray(parsed) ? parsed.map(withDrawDay).filter(isTicket) : [];
   } catch {
     return [];
   }

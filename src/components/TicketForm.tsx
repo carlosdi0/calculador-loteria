@@ -2,10 +2,10 @@
 
 import { useRef, useState } from "react";
 import type { ActionResult } from "@/lib/contracts";
-import { DECIMO_CENTS, NOTE_MAX_LENGTH, type Ticket } from "@/lib/domain/types";
+import { NOTE_MAX_LENGTH, type DrawInfo, type Ticket } from "@/lib/domain/types";
 import { formatEuros } from "@/lib/draws/format";
 import { normalizeTicketNumber } from "@/lib/draws/numbers";
-import { isWholeDecimos, parseEurosToCents } from "./display";
+import { formatDate, isWholeDecimos, parseEurosToCents } from "./display";
 
 type Kind = "decimo" | "participacion";
 
@@ -18,11 +18,16 @@ export interface TicketValues {
   note: string;
 }
 
+const DRAW_NAMES: Record<DrawInfo["draw"], string> = {
+  navidad: "la Lotería de Navidad,",
+  nino: "el Sorteo de El Niño,",
+  nacional: "el sorteo del",
+};
+
 interface Props {
   /** Id of the heading, so a dialog around the form can be named by it. */
   titleId: string;
-  drawLabel: string;
-  year: number;
+  info: DrawInfo;
   /** The ticket being changed. Without it the form adds a new one. */
   editing?: Ticket;
   /** True while the list is still loading (no place to save yet). */
@@ -36,11 +41,12 @@ interface Props {
 
 const centsToEuros = (cents: number) => String(cents / 100).replace(".", ",");
 
-export function TicketForm({ titleId, drawLabel, year, editing, waiting = false, onSubmit, onRemove, onDone }: Props) {
-  const startsAsDecimo = !editing || isWholeDecimos(editing.amountCents);
+export function TicketForm({ titleId, info, editing, waiting = false, onSubmit, onRemove, onDone }: Props) {
+  const { decimoCents } = info;
+  const startsAsDecimo = !editing || isWholeDecimos(editing.amountCents, decimoCents);
   const [number, setNumber] = useState(editing?.number ?? "");
   const [kind, setKind] = useState<Kind>(startsAsDecimo ? "decimo" : "participacion");
-  const [count, setCount] = useState(editing && startsAsDecimo ? editing.amountCents / DECIMO_CENTS : 1);
+  const [count, setCount] = useState(editing && startsAsDecimo ? editing.amountCents / decimoCents : 1);
   const [euros, setEuros] = useState(editing && !startsAsDecimo ? centsToEuros(editing.amountCents) : "");
   const [note, setNote] = useState(editing?.note ?? "");
   const [error, setError] = useState("");
@@ -57,7 +63,7 @@ export function TicketForm({ titleId, drawLabel, year, editing, waiting = false,
     const normalized = normalizeTicketNumber(number);
     if (!normalized) return setError("Escribe el número del décimo (5 cifras).");
 
-    let amountCents = count * DECIMO_CENTS;
+    let amountCents = count * decimoCents;
     if (kind === "participacion") {
       const cents = parseEurosToCents(euros);
       if (cents === null || cents > MAX_PARTICIPATION_CENTS) {
@@ -95,7 +101,8 @@ export function TicketForm({ titleId, drawLabel, year, editing, waiting = false,
     <form className="formulario" onSubmit={submit} noValidate>
       <h2 id={titleId}>{editing ? `Cambiar el ${editing.number}` : "Añadir un número"}</h2>
       <p className="ayuda">
-        {editing ? "Apuntado en" : "Se apunta en"}: {drawLabel} {year}
+        {editing ? "Apuntado para" : "Para"} {DRAW_NAMES[info.draw]}{" "}
+        <strong>{formatDate(new Date(info.drawDate))}</strong>. <span className="junto">Décimo a {formatEuros(decimoCents)}.</span>
       </p>
 
       <label htmlFor={id("numero")}>Número</label>
@@ -151,7 +158,7 @@ export function TicketForm({ titleId, drawLabel, year, editing, waiting = false,
             <output className="contador-valor" aria-live="polite">
               {count}{" "}
               <small>
-                {count === 1 ? "décimo" : "décimos"} · {formatEuros(count * DECIMO_CENTS)}
+                {count === 1 ? "décimo" : "décimos"} · {formatEuros(count * decimoCents)}
               </small>
             </output>
             <button

@@ -1,9 +1,11 @@
-import { DECIMO_CENTS, type Ticket, type TicketPrize } from "@/lib/domain/types";
+import type { Ticket, TicketPrize } from "@/lib/domain/types";
 import { formatEuros } from "@/lib/draws/format";
 import { describeAmount, isWholeDecimos } from "./display";
 
 interface Props {
   ticket: Ticket;
+  /** Price of a décimo of the draw. */
+  decimoCents: number;
   /** Null while there are no results to judge the ticket. */
   prize: TicketPrize | null;
   /** True when the table has a prize column. */
@@ -15,16 +17,16 @@ interface Props {
 }
 
 /** One number as a table row: columns on a wide table, two lines on a narrow one. */
-export function TicketRow({ ticket, prize, showPrize, drawFinished, onEdit }: Props) {
+export function TicketRow({ ticket, decimoCents, prize, showPrize, drawFinished, onEdit }: Props) {
   const won = prize !== null && prize.grossCents > 0;
   const noPrizeLabel = drawFinished ? "Sin premio" : "De momento, nada";
-  const decimos = isWholeDecimos(ticket.amountCents) ? ticket.amountCents / DECIMO_CENTS : 0;
+  const decimos = isWholeDecimos(ticket.amountCents, decimoCents) ? ticket.amountCents / decimoCents : 0;
 
   return (
     <li className={won ? "premiado" : undefined}>
       <span className="numero">{ticket.number}</span>
       <span className="detalle">
-        <span className="juegas">{describeAmount(ticket.amountCents)}</span>
+        <span className="juegas">{describeAmount(ticket.amountCents, decimoCents)}</span>
         {ticket.note ? <span className="nota-celda">{ticket.note}</span> : <span className="nota-celda vacia" />}
       </span>
       {showPrize && (

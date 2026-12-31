@@ -3,26 +3,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { DrawResultsState, UseDrawResults } from "@/lib/contracts";
-import type {
-  DrawId,
-  DrawResults,
-  DrawStatus,
-  Ticket,
-  TicketPrize,
-} from "@/lib/domain/types";
-import { getMainPrizes } from "@/lib/draws/mainPrizes";
-import { calcTicketPrize } from "@/lib/draws/prize";
+import type { DrawResults, DrawStatus, Ticket, TicketPrize } from "@/lib/domain/types";
+import { calcTicketPrize, prizePerDecimo } from "@/lib/draws/prize";
 
 const POLL_INTERVAL_MS = 60_000;
+/** Ordinary draws are published hours later, not number by number. */
+const NATIONAL_POLL_INTERVAL_MS = 5 * 60_000;
 const POLL_LEAD_MS = 10 * 60_000;
 
 const ERROR_FETCH = "No hemos podido consultar el sorteo. Inténtalo de nuevo en un momento.";
 const ERROR_SOURCE = "Ahora mismo no podemos ver los resultados. Probaremos de nuevo en un minuto.";
 
+type PrizeList = Pick<DrawResults, "prizesPerDecimoCents" | "endings" | "mainPrizes">;
+
+const NO_MAIN_PRIZES: DrawResults["mainPrizes"] = [];
+const NO_ENDINGS: DrawResults["endings"] = [];
+
 interface HookState {
   key: string;
   status: DrawStatus | null;
-  prizes: Record<string, number> | null;
+  prizes: PrizeList | null;
   prizesVersion: string | null;
   lastCheckedAt: Date | null;
   fetchFailed: boolean;
@@ -62,7 +62,7 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
 }
 
 export const useDrawResults: UseDrawResults = (
-  draw: DrawId,
+  draw: string,
   options?: { demo?: boolean },
 ): DrawResultsState => {
   const demo = options?.demo === true;
@@ -92,7 +92,7 @@ export const useDrawResults: UseDrawResults = (
             signal,
           );
           prizesUpdate = {
-            prizes: results.prizesPerDecimoCents,
+            prizes: results,
             prizesVersion: results.version,
           };
         }
@@ -127,8 +127,12 @@ export const useDrawResults: UseDrawResults = (
 
     checkNowRef.current = () => void check();
     void check();
+    let lastPoll = Date.now();
     const timer = setInterval(() => {
-      if (shouldPoll()) void check();
+      const interval = latest.status?.draw === "nacional" ? NATIONAL_POLL_INTERVAL_MS : POLL_INTERVAL_MS;
+      if (Date.now() - lastPoll < interval - 1_000 || !shouldPoll()) return;
+      lastPoll = Date.now();
+      void check();
     }, POLL_INTERVAL_MS);
     document.addEventListener("visibilitychange", onVisibilityChange);
 
@@ -145,16 +149,15 @@ export const useDrawResults: UseDrawResults = (
   const prizeFor = useCallback(
     (ticket: Ticket): TicketPrize | null => {
       if (!status || !prizes || !hasPrizes(status)) return null;
-      if (ticket.draw !== status.draw || ticket.year !== status.year) return null;
-      return calcTicketPrize(prizes[ticket.number] ?? 0, ticket.amountCents);
+      if (ticket.date !== status.date) return null;
+      return calcTicketPrize(prizePerDecimo(prizes, ticket.number), ticket.amountCents, status.decimoCents);
     },
     [status, prizes],
   );
 
-  const mainPrizes = useMemo(
-    () => (status && prizes && hasPrizes(status) ? getMainPrizes(status.draw, prizes) : []),
-    [status, prizes],
-  );
+  const published = status && hasPrizes(status) ? prizes : null;
+  const mainPrizes = published?.mainPrizes ?? NO_MAIN_PRIZES;
+  const endings = published?.endings ?? NO_ENDINGS;
 
   const refresh = useCallback(() => checkNowRef.current(), []);
 
@@ -172,8 +175,9 @@ export const useDrawResults: UseDrawResults = (
       lastCheckedAt: current.lastCheckedAt,
       prizeFor,
       mainPrizes,
+      endings,
       refresh,
     }),
-    [status, current.fetchFailed, error, current.lastCheckedAt, prizeFor, mainPrizes, refresh],
+    [status, current.fetchFailed, error, current.lastCheckedAt, prizeFor, mainPrizes, endings, refresh],
   );
 };

@@ -7,6 +7,7 @@ import { StoreError } from "./store";
 const input: TicketInput = {
   draw: "navidad",
   year: 2026,
+  date: "2026-12-22",
   number: "00048",
   amountCents: 2000,
   note: "",
@@ -53,6 +54,12 @@ describe("localStore", () => {
   it("fails with a Spanish message when it is not found", async () => {
     await expect(localStore.update("nope", { note: "x" })).rejects.toThrow("No hemos encontrado");
     await expect(localStore.remove("nope")).rejects.toBeInstanceOf(StoreError);
+  });
+
+  it("keeps the tickets saved before the day of the draw was stored", async () => {
+    const saved = { id: "old", draw: "navidad", year: 2026, number: "00048", amountCents: 2000, note: "", createdAt: "2026-11-01T10:00:00Z" };
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify([saved]));
+    expect(await localStore.list()).toEqual([{ ...saved, date: "2026-12-22" }]);
   });
 
   it("reports a full storage as a StoreError", async () => {

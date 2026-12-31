@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Calculador de Lotería",
     short_name: "Lotería",
-    description: "Apunta tus décimos de Navidad y de El Niño y mira cuánto has ganado el día del sorteo.",
+    description: "Apunta tus décimos de Navidad, El Niño y Lotería Nacional y mira cuánto has ganado el día del sorteo.",
     lang: "es",
     id: "/",
     start_url: "/",

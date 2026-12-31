@@ -8,7 +8,7 @@ import type { Sql } from "./db";
 
 export async function listTickets(sql: Sql, userId: string): Promise<Ticket[]> {
   const rows = (await sql`
-    select id, draw, year, number, amount_cents, note, created_at
+    select id, draw, year, draw_date::text as draw_date, number, amount_cents, note, created_at
     from public.tickets
     where user_id = ${userId}
     order by created_at asc, id asc`) as TicketRow[];
@@ -22,17 +22,18 @@ export async function insertTickets(
 ): Promise<Ticket[]> {
   // One statement: the whole batch is inserted or none of it is.
   const rows = (await sql`
-    insert into public.tickets (user_id, draw, year, number, amount_cents, note)
-    select ${userId}::uuid, t.draw, t.year, t.number, t.amount_cents, t.note
+    insert into public.tickets (user_id, draw, year, draw_date, number, amount_cents, note)
+    select ${userId}::uuid, t.draw, t.year, t.draw_date, t.number, t.amount_cents, t.note
     from unnest(
       ${inputs.map((i) => i.draw)}::text[],
       ${inputs.map((i) => i.year)}::smallint[],
+      ${inputs.map((i) => i.date)}::date[],
       ${inputs.map((i) => i.number)}::text[],
       ${inputs.map((i) => i.amountCents)}::integer[],
       ${inputs.map((i) => i.note)}::text[]
-    ) with ordinality as t(draw, year, number, amount_cents, note, position)
+    ) with ordinality as t(draw, year, draw_date, number, amount_cents, note, position)
     order by t.position
-    returning id, draw, year, number, amount_cents, note, created_at`) as TicketRow[];
+    returning id, draw, year, draw_date::text as draw_date, number, amount_cents, note, created_at`) as TicketRow[];
   return rows.map(rowToTicket);
 }
 
@@ -48,7 +49,7 @@ export async function updateTicket(
       amount_cents = coalesce(${patch.amountCents ?? null}::integer, amount_cents),
       note = coalesce(${patch.note ?? null}::text, note)
     where id = ${id}::uuid and user_id = ${userId}::uuid
-    returning id, draw, year, number, amount_cents, note, created_at`) as TicketRow[];
+    returning id, draw, year, draw_date::text as draw_date, number, amount_cents, note, created_at`) as TicketRow[];
   return rows.length > 0 ? rowToTicket(rows[0]) : null;
 }
 
@@ -85,7 +86,7 @@ export async function deleteShare(sql: Sql, userId: string): Promise<void> {
 /** null = unknown link; [] = link exists with no tickets. */
 export async function sharedTickets(sql: Sql, token: string): Promise<Ticket[] | null> {
   const rows = (await sql`
-    select t.id, t.draw, t.year, t.number, t.amount_cents, t.note, t.created_at
+    select t.id, t.draw, t.year, t.draw_date::text as draw_date, t.number, t.amount_cents, t.note, t.created_at
     from public.shares s
     left join public.tickets t on t.user_id = s.user_id
     where s.token = ${token}

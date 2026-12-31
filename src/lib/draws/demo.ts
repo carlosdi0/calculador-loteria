@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 
-import type { DrawId, DrawResults } from "@/lib/domain/types";
+import { DECIMO_CENTS, type DrawId, type DrawResults } from "@/lib/domain/types";
 
+import { getMainPrizes } from "./mainPrizes";
 import demoFile from "../../../public/demo/navidad-2025.json";
 
 const CENTS_PER_EURO = 100;
@@ -25,8 +26,10 @@ function buildNavidad2025(): DrawResults {
   return {
     draw: "navidad",
     year: DEMO_YEAR,
+    date: `${DEMO_YEAR}-12-22`,
     drawDate: "2025-12-22T09:00:00+01:00",
     label: "Lotería de Navidad",
+    decimoCents: DECIMO_CENTS,
     phase: "finished",
     version: `demo-${hash}`,
     updatedAt: null,
@@ -34,6 +37,8 @@ function buildNavidad2025(): DrawResults {
     sourceOk: true,
     demo: true,
     prizesPerDecimoCents,
+    endings: [],
+    mainPrizes: getMainPrizes("navidad", prizesPerDecimoCents),
   };
 }
 

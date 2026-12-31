@@ -1,6 +1,8 @@
 import type { DrawResultsState } from "@/lib/contracts";
 import type { DrawInfo, DrawPhase, Ticket } from "@/lib/domain/types";
+import { isSpecialDraw } from "@/lib/draws/calendar";
 import { formatEuros } from "@/lib/draws/format";
+import { comprobarLoteriaUrl, playLoteriasUrl } from "@/lib/draws/nationalUrls";
 import { formatDate, formatTime, madridDayKey } from "./display";
 import { OfficialLink } from "./Footer";
 
@@ -61,13 +63,16 @@ export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoadi
   const phase = currentPhase({ info, now, results, waiting });
   const status = results.status;
   const hasResults = phase === "in_progress" || phase === "finished";
+  const isNational = info.draw === "nacional";
   const badge =
     phase === "in_progress"
       ? "Sorteo en marcha"
+      : isNational
+        ? "Resultados comprobados en dos webs"
       : status?.official
         ? "Lista oficial"
         : "Resultados provisionales";
-  const badgeClass = phase === "in_progress" ? "en_curso" : status?.official ? "oficial" : "provisional";
+  const badgeClass = phase === "in_progress" ? "en_curso" : status?.official || isNational ? "oficial" : "provisional";
   const totals = sumTotals(tickets, results);
   const hasWinner = hasResults && totals.gross > 0;
   const drawDate = new Date(info.drawDate);
@@ -108,7 +113,7 @@ export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoadi
         {phase === "upcoming" && (
           <>
             <p className="sorteo">
-              {info.label}: {formatDate(drawDate)}, a las {formatTime(drawDate)}.
+              {isSpecialDraw(info) ? info.label : "Lotería Nacional"}: {formatDate(drawDate)}, a las {formatTime(drawDate)}.
             </p>
             {tickets.length > 0 && (
               <p>
@@ -118,7 +123,9 @@ export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoadi
               </p>
             )}
             <p className="ayuda">
-              El día del sorteo los resultados pueden tardar entre 5 y 15 minutos en aparecer aquí.
+              {isNational
+                ? "Los resultados salen después del sorteo y pueden tardar unas horas en aparecer aquí."
+                : "El día del sorteo los resultados pueden tardar entre 5 y 15 minutos en aparecer aquí."}
             </p>
             {onShowDemo && (
               <button type="button" className="enlace" onClick={onShowDemo}>
@@ -130,8 +137,9 @@ export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoadi
 
         {phase === "awaiting_data" && (
           <p>
-            Los resultados aparecen en cuanto empieza el sorteo, y pueden tardar entre 5 y 15 minutos en llegar. Lo
-            volvemos a intentar cada minuto.
+            {isNational
+              ? "El sorteo ya se ha celebrado, pero todavía no podemos comprobar tus números. Los resultados pueden tardar unas horas."
+              : "Los resultados aparecen en cuanto empieza el sorteo, y pueden tardar entre 5 y 15 minutos en llegar. Lo volvemos a intentar cada minuto."}
           </p>
         )}
 
@@ -175,6 +183,18 @@ export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoadi
             {phase === "in_progress" && "Los premios tardan entre 5 y 15 min en llegar. "}
             Confirma tu décimo en <OfficialLink />
           </p>
+          {isNational && phase === "finished" && (
+            <p>
+              Fuentes:{" "}
+              <a href={playLoteriasUrl(info.date)} target="_blank" rel="noreferrer">
+                PlayLoterías
+              </a>{" "}
+              y{" "}
+              <a href={comprobarLoteriaUrl(info.date)} target="_blank" rel="noreferrer">
+                Comprobar Lotería
+              </a>
+            </p>
+          )}
         </div>
       )}
     </section>

@@ -12,6 +12,8 @@ import { defaultDirection, useListSort, type ListOrder, type ListSort, type Sort
 interface Props {
   title: string;
   tickets: Ticket[];
+  /** Price of a décimo of the draw. */
+  decimoCents: number;
   results: DrawResultsState;
   /** Results are on their way: the prize column is already there, empty. */
   waiting: boolean;
@@ -40,7 +42,7 @@ function resolveSort(picked: ListSort | null, winnersFirst: boolean | undefined,
   return { order, direction: defaultDirection(order) };
 }
 
-export function TicketList({ title, tickets, results, waiting, onEdit, winnersFirst, showEndings, headerAction, status, empty }: Props) {
+export function TicketList({ title, tickets, decimoCents, results, waiting, onEdit, winnersFirst, showEndings, headerAction, status, empty }: Props) {
   const { prizeFor } = results;
   const phase = results.status?.phase;
   const showPrize = waiting || phase === "in_progress" || phase === "finished";
@@ -113,6 +115,7 @@ export function TicketList({ title, tickets, results, waiting, onEdit, winnersFi
               <TicketRow
                 key={ticket.id}
                 ticket={ticket}
+                decimoCents={decimoCents}
                 prize={prize}
                 showPrize={showPrize}
                 drawFinished={phase === "finished"}

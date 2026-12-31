@@ -3,12 +3,15 @@ import { cacheLife } from "next/cache";
 
 import type {
   DrawId,
+  DrawInfo,
   DrawPhase,
   DrawResults,
   DrawStatus,
 } from "@/lib/domain/types";
 
 import { getDemoResults } from "./demo";
+import { getMainPrizes } from "./mainPrizes";
+import { loadNational, type NationalSnapshot } from "./nationalSource";
 import { getDrawInfo } from "./season";
 import {
   createHttpSource,
@@ -16,6 +19,10 @@ import {
   type SourceNumbers,
   type SourceStatus,
 } from "./source";
+
+type SeasonDrawId = Exclude<DrawId, "nacional">;
+
+const NO_PRIZES = { prizesPerDecimoCents: {}, endings: [], mainPrizes: [] };
 
 const STATUS_IN_PROGRESS = 1;
 const STATUS_FINISHED = 2;
@@ -40,7 +47,7 @@ function hashPrizes(prizes: Record<string, number>): string {
 
 export async function loadSnapshot(
   source: ResultsSource,
-  draw: DrawId,
+  draw: SeasonDrawId,
 ): Promise<SourceSnapshot> {
   const status = await source.fetchStatus(draw);
   const needsNumbers = status !== null && status.status >= STATUS_IN_PROGRESS;
@@ -78,7 +85,7 @@ function isStale(updatedAt: string | null, drawDate: string): boolean {
 
 /** Pure: decides what to serve from a snapshot and the current time. */
 export function buildDrawResults(
-  draw: DrawId,
+  draw: SeasonDrawId,
   snapshot: SourceSnapshot,
   now: Date,
 ): DrawResults {
@@ -95,7 +102,7 @@ export function buildDrawResults(
 
   const { status, numbers } = snapshot;
   if (!status || isMissingNumbers(snapshot)) {
-    return { ...base, sourceOk: false, prizesPerDecimoCents: {} };
+    return { ...base, sourceOk: false, ...NO_PRIZES };
   }
 
   const trusted =
@@ -105,7 +112,7 @@ export function buildDrawResults(
     numbers.year === info.year &&
     !isStale(snapshot.updatedAt, info.drawDate);
   if (!trusted) {
-    return { ...base, version: `${status.status}-none`, prizesPerDecimoCents: {} };
+    return { ...base, version: `${status.status}-none`, ...NO_PRIZES };
   }
 
   return {
@@ -115,6 +122,8 @@ export function buildDrawResults(
     updatedAt: snapshot.updatedAt,
     official: status.status === STATUS_VERIFIED,
     prizesPerDecimoCents: numbers.prizesPerDecimoCents,
+    endings: [],
+    mainPrizes: getMainPrizes(draw, numbers.prizesPerDecimoCents),
   };
 }
 
@@ -122,7 +131,7 @@ const FRESH_SECONDS = 60;
 const FAILURE_RETRY_SECONDS = 10;
 
 async function getCachedSnapshot(
-  draw: DrawId,
+  draw: SeasonDrawId,
 ): Promise<SourceSnapshot> {
   "use cache";
   const snapshot = await loadSnapshot(createHttpSource(), draw);
@@ -136,11 +145,59 @@ async function getCachedSnapshot(
   return snapshot;
 }
 
+const NATIONAL_RETRY_SECONDS = 300;
+const NATIONAL_FINAL_SECONDS = 7 * 86_400;
+
+/** Two small sites run by other people: ask rarely, and hardly ever once a draw is settled. */
+async function getCachedNational(date: string): Promise<NationalSnapshot> {
+  "use cache";
+  const snapshot = await loadNational(date);
+  const seconds = snapshot.state === "found" ? NATIONAL_FINAL_SECONDS : NATIONAL_RETRY_SECONDS;
+  cacheLife({ stale: 0, revalidate: seconds, expire: seconds * 4 });
+  return snapshot;
+}
+
+/** Pure: `snapshot` is null when it is too early to ask. */
+export function buildNationalResults(
+  info: DrawInfo,
+  snapshot: NationalSnapshot | null,
+  now: Date,
+): DrawResults {
+  const base: DrawStatus = {
+    ...info,
+    phase: phaseByClock(info.drawDate, now),
+    version: "0-none",
+    updatedAt: null,
+    official: false,
+    sourceOk: snapshot?.state !== "failed",
+    demo: false,
+  };
+  if (snapshot?.state !== "found") return { ...base, ...NO_PRIZES };
+
+  const { decimoCents, prizesPerDecimoCents, endings, mainPrizes } = snapshot.prizes;
+  // A wrong price in our calendar would make every prize wrong too.
+  if (decimoCents !== info.decimoCents) return { ...base, sourceOk: false, ...NO_PRIZES };
+
+  return {
+    ...base,
+    phase: "finished",
+    version: `n-${hashPrizes(prizesPerDecimoCents)}-${endings.map(({ digits }) => digits).join("")}`,
+    prizesPerDecimoCents,
+    endings,
+    mainPrizes,
+  };
+}
+
 export async function getDrawResults(
-  draw: DrawId,
+  info: DrawInfo,
   options: { demo?: boolean } = {},
 ): Promise<DrawResults> {
+  const { draw } = info;
   if (options.demo === true) return getDemoResults(draw);
+  if (draw === "nacional") {
+    const hasStarted = Date.now() >= Date.parse(info.drawDate);
+    return buildNationalResults(info, hasStarted ? await getCachedNational(info.date) : null, new Date());
+  }
   const snapshot = await getCachedSnapshot(draw);
   // `now` is read outside the cache so the phase never freezes with it.
   return buildDrawResults(draw, snapshot, new Date());
@@ -150,8 +207,10 @@ export function toDrawStatus(results: DrawResults): DrawStatus {
   return {
     draw: results.draw,
     year: results.year,
+    date: results.date,
     drawDate: results.drawDate,
     label: results.label,
+    decimoCents: results.decimoCents,
     phase: results.phase,
     version: results.version,
     updatedAt: results.updatedAt,
