@@ -52,15 +52,11 @@ export default function PrivacyPage() {
         </p>
         <p>
           Los resultados vienen de fuentes no oficiales, que pueden equivocarse. Los de Navidad y El Niño tardan
-          entre 5 y 15 minutos en llegar. Los de los demás sorteos, unas horas: nuestro servidor los lee de{" "}
-          <a href="https://www.playloterias.com" target="_blank" rel="noreferrer">
-            PlayLoterías
-          </a>{" "}
-          y{" "}
+          entre 5 y 15 minutos en llegar. Los de los demás sorteos, unas horas: nuestro servidor lee de{" "}
           <a href="https://comprobarloteria.com" target="_blank" rel="noreferrer">
             Comprobar Lotería
           </a>{" "}
-          y solo los da por buenos si coinciden. Comprueba siempre tu décimo en{" "}
+          los números premiados y las terminaciones, y calcula el resto con la tabla de premios del sorteo. Comprueba siempre tu décimo en{" "}
           <a href="https://www.loteriasyapuestas.es" target="_blank" rel="noreferrer">
             loteriasyapuestas.es
           </a>{" "}

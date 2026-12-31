@@ -11,6 +11,7 @@ import type {
 
 import { getDemoResults } from "./demo";
 import { getMainPrizes } from "./mainPrizes";
+import { getPrizeTable } from "./calendar";
 import { loadNational, type NationalSnapshot } from "./nationalSource";
 import { getDrawInfo } from "./season";
 import {
@@ -148,10 +149,11 @@ async function getCachedSnapshot(
 const NATIONAL_RETRY_SECONDS = 300;
 const NATIONAL_FINAL_SECONDS = 7 * 86_400;
 
-/** Two small sites run by other people: ask rarely, and hardly ever once a draw is settled. */
+/** A small site run by other people: ask rarely, and hardly ever once a draw is settled. */
 async function getCachedNational(date: string): Promise<NationalSnapshot> {
   "use cache";
-  const snapshot = await loadNational(date);
+  const table = getPrizeTable(date);
+  const snapshot: NationalSnapshot = table ? await loadNational(date, table) : { state: "not_published" };
   const seconds = snapshot.state === "found" ? NATIONAL_FINAL_SECONDS : NATIONAL_RETRY_SECONDS;
   cacheLife({ stale: 0, revalidate: seconds, expire: seconds * 4 });
   return snapshot;
@@ -174,10 +176,7 @@ export function buildNationalResults(
   };
   if (snapshot?.state !== "found") return { ...base, ...NO_PRIZES };
 
-  const { decimoCents, prizesPerDecimoCents, endings, mainPrizes } = snapshot.prizes;
-  // A wrong price in our calendar would make every prize wrong too.
-  if (decimoCents !== info.decimoCents) return { ...base, sourceOk: false, ...NO_PRIZES };
-
+  const { prizesPerDecimoCents, endings, mainPrizes } = snapshot.prizes;
   return {
     ...base,
     phase: "finished",

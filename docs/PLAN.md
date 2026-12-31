@@ -58,8 +58,8 @@ Trampas conocidas:
   interfaz (`ResultsSource`) para poder cambiarla, y la interfaz enlaza siempre
   a la comprobación oficial.
 
-Los sorteos de jueves, sábados y especiales usan otras dos fuentes que se
-contrastan entre sí. Ver «Fuente de premios» en el [`README`](../README.md).
+Los sorteos de jueves, sábados y especiales usan otra fuente y una
+tabla de premios propia. Ver «Fuente de premios» en el [`README`](../README.md).
 
 ## Modelo de datos
 
