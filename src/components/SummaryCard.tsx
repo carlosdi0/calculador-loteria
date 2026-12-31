@@ -117,8 +117,8 @@ export function SummaryCard({ info, now, results, waiting, tickets, ticketsLoadi
             {tickets.length > 0 && (
               <p>
                 Juegas <strong>{formatEuros(totals.played)}</strong> en{" "}
-                <strong>{tickets.length === 1 ? "1 número" : `${tickets.length} números`}</strong>. Vuelve ese día
-                para ver si te ha tocado.
+                <strong>{tickets.length === 1 ? "1 número" : `${tickets.length} números`}</strong>.
+                {canCheck && " Vuelve ese día para ver si te ha tocado."}
               </p>
             )}
             <p className="ayuda">
