@@ -4,11 +4,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTickets } from "@/hooks/useTickets";
+import { findDayBySequence } from "@/lib/draws/season";
+import type { TicketCode } from "@/lib/scan/code";
 import { drawInSentence } from "./display";
 import { DrawTabs } from "./DrawTabs";
 import { Notices } from "./Notices";
 import { Ready } from "./Ready";
 import { Reveal } from "./Reveal";
+import { ScanIcon } from "./ScanIcon";
+import { Scanner } from "./Scanner";
 import { Sheet } from "./Sheet";
 import { ListSkeleton } from "./Skeleton";
 import { TicketForm } from "./TicketForm";
@@ -16,7 +20,22 @@ import { TicketList } from "./TicketList";
 import { chooseDraw, useSeason } from "./useSeason";
 import { useWide } from "./useWide";
 
-type Open = { mode: "add" } | { mode: "edit"; id: string } | null;
+type Open = { mode: "add" } | { mode: "scan" } | { mode: "edit"; id: string } | null;
+
+interface Scan {
+  /** Changes with every décimo, so the form starts again with it. */
+  id: number;
+  /** Null once it has been added or left. */
+  number: string | null;
+  drawKnown: boolean;
+}
+
+function scanNotice({ drawKnown }: Scan, alreadyThere: boolean): string {
+  const check = drawKnown
+    ? "Leído del décimo. Comprueba el número y el sorteo."
+    : "Leído del décimo, pero no sabemos de qué sorteo es. Comprueba que es este.";
+  return alreadyThere ? `${check} Este número ya lo tienes apuntado.` : check;
+}
 
 const SHEET_TITLE_ID = "hoja-titulo";
 
@@ -42,23 +61,46 @@ function StorageNote() {
 function Numbers({ now }: { now: number }) {
   const { tickets, loading, error, add, update, remove } = useTickets();
   const season = useSeason(now, tickets);
-  const { info, visible, results, waiting } = season;
+  const { info, draws, visible, results, waiting } = season;
   const wide = useWide();
   const [open, setOpen] = useState<Open>(null);
   const editing = open?.mode === "edit" ? tickets.find((ticket) => ticket.id === open.id) : undefined;
-  const close = () => setOpen(null);
+  const [scan, setScan] = useState<Scan>({ id: 0, number: null, drawKnown: false });
+  const forgetScan = () => setScan((current) => ({ ...current, number: null }));
+  const close = () => {
+    setOpen(null);
+    if (open?.mode === "add") forgetScan();
+  };
   /** The draw on screen depends on which ones have numbers: stay on this one when they change. */
   const stay = () => chooseDraw(info.date);
+
+  function fillFrom(code: TicketCode) {
+    const day = findDayBySequence(code.sequence, code.yearDigit);
+    const drawKnown = draws.some(({ date }) => date === day);
+    if (day && drawKnown) chooseDraw(day);
+    else stay();
+    setScan(({ id }) => ({ id: id + 1, number: code.number, drawKnown }));
+    // On a wide screen the form is already next to the list.
+    setOpen(wide ? null : { mode: "add" });
+  }
 
   const addForm = (titleId: string) => (
     <TicketForm
       titleId={titleId}
-      key={info.date}
+      key={`${info.date}-${scan.id}`}
       info={info}
       waiting={loading}
-      onSubmit={(values) => {
+      scanned={
+        scan.number === null
+          ? undefined
+          : { number: scan.number, notice: scanNotice(scan, visible.some(({ number }) => number === scan.number)) }
+      }
+      onScan={() => setOpen({ mode: "scan" })}
+      onSubmit={async (values) => {
         stay();
-        return add({ draw: info.draw, year: info.year, date: info.date, ...values });
+        const result = await add({ draw: info.draw, year: info.year, date: info.date, ...values });
+        if (result.ok) forgetScan();
+        return result;
       }}
     />
   );
@@ -109,13 +151,30 @@ function Numbers({ now }: { now: number }) {
       </div>
 
       {!wide && (
-        <button type="button" className="flotante" onClick={() => setOpen({ mode: "add" })}>
-          <span aria-hidden="true">+</span> Añadir número
-        </button>
+        <div className="flotantes">
+          <button
+            type="button"
+            className="flotante flotante-escanear"
+            aria-label="Escanear un décimo"
+            onClick={() => setOpen({ mode: "scan" })}
+          >
+            <ScanIcon />
+          </button>
+          <button type="button" className="flotante" onClick={() => setOpen({ mode: "add" })}>
+            <span aria-hidden="true">+</span> Añadir número
+          </button>
+        </div>
       )}
 
-      <Sheet open={open?.mode === "add" || Boolean(editing)} onClose={close} labelledBy={SHEET_TITLE_ID}>
+      <Sheet open={open?.mode === "add" || open?.mode === "scan" || Boolean(editing)} onClose={close} labelledBy={SHEET_TITLE_ID}>
         {open?.mode === "add" && addForm(SHEET_TITLE_ID)}
+        {open?.mode === "scan" && (
+          <Scanner
+            titleId={SHEET_TITLE_ID}
+            onRead={fillFrom}
+            onTypeInstead={() => setOpen(wide ? null : { mode: "add" })}
+          />
+        )}
         {editing && (
           <TicketForm
             key={editing.id}

@@ -14,7 +14,9 @@ import {
  * one quarter at a time, and specials move or replace the Saturday draw, so
  * they cannot be worked out: extend this file when a new quarter comes out.
  */
-const FIRST_DAY = "2026-10-01";
+export const FIRST_DAY = "2026-10-01";
+/** Which draw of its year is the one of FIRST_DAY. Change both together. */
+export const FIRST_SEQUENCE = 79;
 export const CALENDAR_END = "2027-03-31";
 
 interface Programme {

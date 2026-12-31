@@ -1410,6 +1410,10 @@ button,
   min-width: 0;
 }
 
+.formulario .segmentado-grupo {
+  margin-top: 14px;
+}
+
 .segmentado-grupo legend {
   padding: 0;
 }
@@ -1560,6 +1564,133 @@ button,
   border: 1.5px solid var(--rojo);
   background: var(--tarjeta);
   color: var(--rojo);
+}
+
+.icono {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.fila-numero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 6px;
+}
+
+.formulario .fila-numero label {
+  margin: 0;
+}
+
+.escanear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borde-campo);
+  border-radius: 12px;
+  background: var(--tarjeta);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+@media (hover: hover) {
+  .escanear:hover {
+    background: var(--fondo);
+  }
+}
+
+/* What the camera read, to be checked against the décimo */
+.leido {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--oro);
+  border-radius: 12px;
+  background: var(--oro-fondo);
+  font-size: 0.95rem;
+}
+
+/* Scanner: the camera behind a frame with the shape of a décimo */
+.escaner {
+  display: flex;
+  flex-direction: column;
+}
+
+.visor {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  margin-top: 16px;
+  border-radius: 14px;
+  background: var(--marca-fuerte);
+}
+
+.visor video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.visor-marco {
+  position: relative;
+  width: 92%;
+  aspect-ratio: 5 / 3;
+  border: 2px solid #f6f0e2;
+  border-radius: 10px;
+  box-shadow: 0 0 0 400px rgb(10 42 33 / 0.6);
+}
+
+/* Where the line of digits should fall */
+.visor-linea {
+  position: absolute;
+  inset: auto 2% 3% 38%;
+  height: 13%;
+  border: 1.5px solid #f2cf6b;
+  border-radius: 6px;
+}
+
+.escaner-estado {
+  min-height: 3em;
+  margin: 14px 0 6px;
+  text-align: center;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+.dialogo .elegir-foto {
+  margin: 0;
+  cursor: pointer;
+}
+
+.elegir-foto input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.elegir-foto:focus-within {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.elegir-foto.ocupado {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.escaner-manual {
+  margin: 4px auto 0;
 }
 
 /* Buttons */
@@ -1844,11 +1975,16 @@ button:disabled {
   stroke-linejoin: round;
 }
 
-.flotante {
+.flotantes {
   position: fixed;
   z-index: 15;
   right: 16px;
   bottom: calc(85px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+}
+
+.flotante {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1867,6 +2003,15 @@ button:disabled {
   font-size: 1.7rem;
   font-weight: 500;
   line-height: 1;
+}
+
+.flotante-escanear {
+  justify-content: center;
+  width: 58px;
+  padding: 0;
+  border: 1px solid var(--borde);
+  background: var(--tarjeta);
+  color: var(--tinta-fuerte);
 }
 
 /* Room for the floating button under the last row */

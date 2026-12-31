@@ -5,6 +5,7 @@ import type { ActionResult } from "@/lib/contracts";
 import { NOTE_MAX_LENGTH, type DrawInfo, type Ticket } from "@/lib/domain/types";
 import { formatEuros } from "@/lib/draws/format";
 import { normalizeTicketNumber } from "@/lib/draws/numbers";
+import { ScanIcon } from "./ScanIcon";
 import { formatDate, isWholeDecimos, parseEurosToCents } from "./display";
 
 type Kind = "decimo" | "participacion";
@@ -30,6 +31,10 @@ interface Props {
   info: DrawInfo;
   /** The ticket being changed. Without it the form adds a new one. */
   editing?: Ticket;
+  /** Read with the camera, for the person to check. */
+  scanned?: { number: string; notice: string };
+  /** Opens the scanner. Only when adding. */
+  onScan?(): void;
   /** True while the list is still loading (no place to save yet). */
   waiting?: boolean;
   onSubmit(values: TicketValues): Promise<ActionResult>;
@@ -41,10 +46,10 @@ interface Props {
 
 const centsToEuros = (cents: number) => String(cents / 100).replace(".", ",");
 
-export function TicketForm({ titleId, info, editing, waiting = false, onSubmit, onRemove, onDone }: Props) {
+export function TicketForm({ titleId, info, editing, scanned, onScan, waiting = false, onSubmit, onRemove, onDone }: Props) {
   const { decimoCents } = info;
   const startsAsDecimo = !editing || isWholeDecimos(editing.amountCents, decimoCents);
-  const [number, setNumber] = useState(editing?.number ?? "");
+  const [number, setNumber] = useState(editing?.number ?? scanned?.number ?? "");
   const [kind, setKind] = useState<Kind>(startsAsDecimo ? "decimo" : "participacion");
   const [count, setCount] = useState(editing && startsAsDecimo ? editing.amountCents / decimoCents : 1);
   const [euros, setEuros] = useState(editing && !startsAsDecimo ? centsToEuros(editing.amountCents) : "");
@@ -105,7 +110,14 @@ export function TicketForm({ titleId, info, editing, waiting = false, onSubmit, 
         <strong>{formatDate(new Date(info.drawDate))}</strong>. <span className="junto">Décimo a {formatEuros(decimoCents)}.</span>
       </p>
 
-      <label htmlFor={id("numero")}>Número</label>
+      <div className="fila-numero">
+        <label htmlFor={id("numero")}>Número</label>
+        {onScan && (
+          <button type="button" className="escanear" onClick={onScan}>
+            <ScanIcon /> Escanear
+          </button>
+        )}
+      </div>
       <input
         ref={numberRef}
         id={id("numero")}
@@ -118,6 +130,11 @@ export function TicketForm({ titleId, info, editing, waiting = false, onSubmit, 
         onChange={(event) => setNumber(event.target.value.replace(/\D/g, ""))}
         onBlur={() => setNumber((current) => normalizeTicketNumber(current) ?? current)}
       />
+      {scanned && number === scanned.number && (
+        <p className="leido" role="status">
+          {scanned.notice}
+        </p>
+      )}
 
       <fieldset className="segmentado-grupo">
         <legend className="etiqueta">¿Qué tienes?</legend>

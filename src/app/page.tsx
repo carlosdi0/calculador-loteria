@@ -19,7 +19,7 @@ export default function Home() {
           <p>
             Elige el sorteo y apunta el número de cada décimo o participación: <strong>Lotería de Navidad</strong>,{" "}
             <strong>El Niño</strong> o cualquier sorteo de <strong>Lotería Nacional</strong> de los jueves, los sábados
-            y los especiales. No hace falta cuenta: se guardan en tu navegador.
+            y los especiales. También puedes escanear el décimo con la cámara. No hace falta cuenta: se guardan en tu navegador.
           </p>
           <p>
             En Navidad y El Niño los resultados se actualizan solos cada minuto. En los demás sorteos aparecen unas
