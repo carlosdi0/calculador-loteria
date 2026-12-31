@@ -5,7 +5,7 @@ import { buildShareUrl, isShareToken, readShareToken } from "./token";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const ticket = {
-  id: "t1", draw: "navidad" as const, year: 2026, number: "00001",
+  id: "t1", draw: "navidad" as const, year: 2026, date: "2026-12-22", number: "00001",
   amountCents: 2000, note: "", createdAt: "2026-01-01T00:00:00.000Z",
 };
 
@@ -107,7 +107,7 @@ describe("createCloudStore", () => {
 
   it("maps the limit code", async () => {
     mockFetch(409, { code: "limit" });
-    await expect(createCloudStore().add({ draw: "navidad", year: 2026, number: "00001", amountCents: 1, note: "" })).rejects.toThrow("máximo");
+    await expect(createCloudStore().add({ draw: "navidad", year: 2026, date: "2026-12-22", number: "00001", amountCents: 1, note: "" })).rejects.toThrow("máximo");
   });
 
   it("rejects malformed rows", async () => {

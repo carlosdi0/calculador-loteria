@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "@/lib/site";
 
-export const alt = `${APP_NAME}: apunta tus décimos de Navidad y El Niño`;
+export const alt = `${APP_NAME}: apunta tus décimos de Navidad, El Niño y Lotería Nacional`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -43,7 +43,7 @@ export default function Image() {
           {APP_NAME}
         </div>
         <div style={{ marginTop: 28, maxWidth: 900, fontSize: 40, fontWeight: 500, lineHeight: 1.3, color: BRAND_SOFT }}>
-          Apunta tus décimos de Navidad y El Niño. El día del sorteo te decimos cuánto has ganado.
+          Apunta tus décimos de Navidad, El Niño y cada semana. El día del sorteo te decimos cuánto has ganado.
         </div>
       </div>
     ),

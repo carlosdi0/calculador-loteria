@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useTickets } from "@/hooks/useTickets";
 import { DECIMO_CENTS, type Ticket } from "@/lib/domain/types";
+import { drawInSentence } from "./display";
 import { DrawTabs } from "./DrawTabs";
 import { InstallSuggestion } from "./InstallApp";
 import { MainPrizes } from "./MainPrizes";
@@ -14,12 +15,13 @@ import { Reveal } from "./Reveal";
 import { ListSkeleton } from "./Skeleton";
 import { SummaryCard } from "./SummaryCard";
 import { TicketList } from "./TicketList";
-import { DEMO_YEAR, chooseDraw, useSeason } from "./useSeason";
+import { DEMO_DATE, DEMO_YEAR, useSeason } from "./useSeason";
 
 const demoTicket = (id: string, number: string, amountCents: number, note: string): Ticket => ({
   id,
   draw: "navidad",
   year: DEMO_YEAR,
+  date: DEMO_DATE,
   number,
   amountCents,
   note,
@@ -36,13 +38,13 @@ const DEMO_TICKETS: Ticket[] = [
 function Home({ now }: { now: number }) {
   const [demo, setDemo] = useState(false);
   const { tickets, loading, error } = useTickets();
-  const { draw, info, draws, results, waiting } = useSeason(now, demo);
-  const visible = demo ? DEMO_TICKETS : tickets.filter((t) => t.draw === draw && t.year === info.year);
+  const season = useSeason(now, demo ? DEMO_TICKETS : tickets, demo);
+  const { info, visible, results, waiting } = season;
   const ownNumbers = useMemo(() => new Set(visible.map((ticket) => ticket.number)), [visible]);
 
   return (
     <Reveal ready={!loading && !waiting} screen="home">
-      <PrizeTicker draw={draw} year={info.year} results={results} />
+      <PrizeTicker info={info} results={results} />
       <Notices />
       {demo ? (
         <div className="aviso">
@@ -54,7 +56,7 @@ function Home({ now }: { now: number }) {
           </button>
         </div>
       ) : (
-        <DrawTabs draws={draws} selected={draw} onSelect={chooseDraw} />
+        <DrawTabs {...season} now={now} />
       )}
 
       <div className="tablero tablero-inicio">
@@ -87,6 +89,7 @@ function Home({ now }: { now: number }) {
         <TicketList
           title="Tus números"
           tickets={visible}
+          decimoCents={info.decimoCents}
           results={results}
           waiting={waiting}
           winnersFirst
@@ -116,7 +119,7 @@ function Home({ now }: { now: number }) {
                 <p className="vacio-numero" aria-hidden="true">
                   00000
                 </p>
-                <p>Aún no has apuntado ningún número para {info.label}.</p>
+                <p>Aún no has apuntado ningún número para {drawInSentence(info)}.</p>
                 <Link className="boton-principal enlace-boton" href="/numeros">
                   Apuntar mis números
                 </Link>
@@ -126,7 +129,7 @@ function Home({ now }: { now: number }) {
         />
 
         <div className="zona-lateral">
-          <MainPrizes draw={draw} results={results} waiting={waiting} ownNumbers={ownNumbers} />
+          <MainPrizes info={info} results={results} waiting={waiting} ownNumbers={ownNumbers} />
         </div>
       </div>
     </Reveal>

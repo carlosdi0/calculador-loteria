@@ -7,6 +7,7 @@ const row: TicketRow = {
   id: "1",
   draw: "nino",
   year: 2027,
+  draw_date: null,
   number: "00007",
   amount_cents: 500,
   note: "n",
@@ -19,11 +20,18 @@ describe("rowToTicket", () => {
       id: "1",
       draw: "nino",
       year: 2027,
+      date: "2027-01-06",
       number: "00007",
       amountCents: 500,
       note: "n",
       createdAt: "2027-01-01T10:00:00+00:00",
     });
+  });
+
+  it("keeps the day of an ordinary draw and refuses one without it", () => {
+    const national = { ...row, draw: "nacional", draw_date: "2027-01-14" };
+    expect(rowToTicket(national).date).toBe("2027-01-14");
+    expect(() => rowToTicket({ ...national, draw_date: null })).toThrow(StoreError);
   });
 
   it("rejects an unknown draw", () => {

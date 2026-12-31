@@ -2,14 +2,14 @@
 // only; implementations live in src/hooks and src/providers.
 
 import type {
-  DrawId,
   DrawStatus,
+  MainPrize,
+  PrizeEnding,
   Ticket,
   TicketInput,
   TicketPatch,
   TicketPrize,
 } from "@/lib/domain/types";
-import type { MainPrize } from "@/lib/draws/mainPrizes";
 
 /** Every async action resolves to this instead of throwing. */
 export type ActionResult = { ok: true } | { ok: false; message: string };
@@ -71,12 +71,15 @@ export interface DrawResultsState {
   prizeFor(ticket: Ticket): TicketPrize | null;
   /** Numbers with a main prize so far, highest first. Empty without results. */
   mainPrizes: MainPrize[];
+  /** Prizes by ending, with those drawn twice repeated. Only ordinary draws have them. */
+  endings: PrizeEnding[];
   /** Forces a check now (the "Actualizar" button). */
   refresh(): void;
 }
 
 export type UseDrawResults = (
-  draw: DrawId,
+  /** Name of the draw in our API, from drawParam(). */
+  draw: string,
   options?: { demo?: boolean },
 ) => DrawResultsState;
 

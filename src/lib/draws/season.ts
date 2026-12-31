@@ -1,55 +1,62 @@
-import type { DrawId, DrawInfo } from "@/lib/domain/types";
+import { DECIMO_CENTS, type DrawId, type DrawInfo } from "@/lib/domain/types";
 
-const DRAW_IDS: readonly DrawId[] = ["navidad", "nino"];
+import { NATIONAL_DRAWS, getNationalDraw } from "./calendar";
+import { madridDay } from "./madrid";
 
-const LABELS: Record<DrawId, string> = {
-  navidad: "Lotería de Navidad",
-  nino: "Sorteo de El Niño",
-};
+type SeasonDrawId = Exclude<DrawId, "nacional">;
 
+const DAY_MS = 86_400_000;
 const FEBRUARY = 2;
 
-export function isDrawId(value: string): value is DrawId {
-  return (DRAW_IDS as readonly string[]).includes(value);
-}
+/** Prizes can be claimed for three months, so older draws are of no use. */
+const PAST_DAYS = 90;
 
-const madridDateFormat = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Europe/Madrid",
-  year: "numeric",
-  month: "numeric",
-});
-
-function madridYearAndMonth(date: Date): { year: number; month: number } {
-  const parts = madridDateFormat.formatToParts(date);
-  const read = (type: string) =>
-    Number(parts.find((part) => part.type === type)?.value);
-  return { year: read("year"), month: read("month") };
+export function isSeasonDrawId(value: string): value is SeasonDrawId {
+  return value === "navidad" || value === "nino";
 }
 
 /** The season starts on 1 February (Madrid calendar) and ends the next January. */
 function seasonYear(now: Date): number {
-  const { year, month } = madridYearAndMonth(now);
+  const [year, month] = madridDay(now).split("-").map(Number);
   return month >= FEBRUARY ? year : year - 1;
 }
 
-export function getDrawInfo(draw: DrawId, now: Date = new Date()): DrawInfo {
-  const season = seasonYear(now);
-  // Madrid is on CET (+01:00) on both dates, so the offset is fixed.
-  return draw === "navidad"
-    ? {
-        draw,
-        year: season,
-        drawDate: `${season}-12-22T09:00:00+01:00`,
-        label: LABELS.navidad,
-      }
-    : {
-        draw,
-        year: season + 1,
-        drawDate: `${season + 1}-01-06T12:00:00+01:00`,
-        label: LABELS.nino,
-      };
+/** Day of a Navidad or El Niño draw. */
+export function seasonDrawDay(draw: SeasonDrawId, year: number): string {
+  return draw === "navidad" ? `${year}-12-22` : `${year}-01-06`;
 }
 
-export function getSeasonDraws(now: Date = new Date()): DrawInfo[] {
-  return DRAW_IDS.map((draw) => getDrawInfo(draw, now));
+export function getDrawInfo(draw: SeasonDrawId, now: Date = new Date()): DrawInfo {
+  const season = seasonYear(now);
+  const year = draw === "navidad" ? season : season + 1;
+  const date = seasonDrawDay(draw, year);
+  // Madrid is on CET (+01:00) on both dates, so the offset is fixed.
+  return {
+    draw,
+    year,
+    date,
+    drawDate: `${date}T${draw === "navidad" ? "09:00:00" : "12:00:00"}+01:00`,
+    label: draw === "navidad" ? "Lotería de Navidad" : "Sorteo de El Niño",
+    decimoCents: DECIMO_CENTS,
+  };
+}
+
+/** Every draw that can be picked: the recent ones and all those already announced. Oldest first. */
+export function getDraws(now: Date = new Date()): DrawInfo[] {
+  const oldest = madridDay(new Date(now.getTime() - PAST_DAYS * DAY_MS));
+  return [
+    getDrawInfo("navidad", now),
+    getDrawInfo("nino", now),
+    ...NATIONAL_DRAWS.filter(({ date }) => date >= oldest),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Name of a draw in our API: "navidad", "nino" or the day of any other draw. */
+export function drawParam(info: Pick<DrawInfo, "draw" | "date">): string {
+  return info.draw === "nacional" ? info.date : info.draw;
+}
+
+/** Null when there is no such draw. */
+export function findDraw(param: string, now: Date = new Date()): DrawInfo | null {
+  return isSeasonDrawId(param) ? getDrawInfo(param, now) : getNationalDraw(param);
 }

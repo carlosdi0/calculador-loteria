@@ -24,7 +24,7 @@ export async function migrateLocalTickets(
   if (claimed.length === 0) return { ok: true, count: 0 };
 
   const inputs: TicketInput[] = claimed.map(
-    ({ draw, year, number, amountCents, note }) => ({ draw, year, number, amountCents, note }),
+    ({ draw, year, date, number, amountCents, note }) => ({ draw, year, date, number, amountCents, note }),
   );
 
   try {

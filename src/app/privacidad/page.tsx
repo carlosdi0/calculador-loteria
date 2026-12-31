@@ -51,8 +51,16 @@ export default function PrivacyPage() {
           Así <strong>tus números nunca se envían a ningún sitio</strong> para comprobarlos.
         </p>
         <p>
-          Los resultados vienen de una fuente no oficial, que puede tardar entre 5 y 15 minutos en reflejar el
-          sorteo y puede equivocarse. Comprueba siempre tu décimo en{" "}
+          Los resultados vienen de fuentes no oficiales, que pueden equivocarse. Los de Navidad y El Niño tardan
+          entre 5 y 15 minutos en llegar. Los de los demás sorteos, unas horas: nuestro servidor los lee de{" "}
+          <a href="https://www.playloterias.com" target="_blank" rel="noreferrer">
+            PlayLoterías
+          </a>{" "}
+          y{" "}
+          <a href="https://comprobarloteria.com" target="_blank" rel="noreferrer">
+            Comprobar Lotería
+          </a>{" "}
+          y solo los da por buenos si coinciden. Comprueba siempre tu décimo en{" "}
           <a href="https://www.loteriasyapuestas.es" target="_blank" rel="noreferrer">
             loteriasyapuestas.es
           </a>{" "}

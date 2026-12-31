@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { MAX_AMOUNT_CENTS, NOTE_MAX_LENGTH, type TicketInput } from "@/lib/domain/types";
-import { isTicket, validateTicketInput, validateTicketPatch } from "./validation";
+import { isTicket, withDrawDay, validateTicketInput, validateTicketPatch } from "./validation";
 
 const valid: TicketInput = {
   draw: "navidad",
   year: 2026,
+  date: "2026-12-22",
   number: "00048",
   amountCents: 2000,
   note: "  el del bar ",
@@ -22,6 +23,21 @@ describe("validateTicketInput", () => {
 
   it.each([0, -5, 1.5, MAX_AMOUNT_CENTS + 1, Number.NaN])("rejects amount %j", (amountCents) => {
     expect(validateTicketInput({ ...valid, amountCents }).ok).toBe(false);
+  });
+
+  it("fills in the day of Navidad when an older client leaves it out", () => {
+    expect(validateTicketInput({ ...valid, date: undefined } as unknown as TicketInput)).toMatchObject({ ok: true, value: { date: "2026-12-22" } });
+  });
+
+  it.each([
+    ["2027-01-14", true],
+    ["2026-01-14", false],
+    ["2027-02-30", false],
+    ["14/01/2027", false],
+    [undefined, false],
+  ])("ordinary draw on %j is valid: %j", (date, ok) => {
+    const input = { ...valid, draw: "nacional", year: 2027, date } as TicketInput;
+    expect(validateTicketInput(input).ok).toBe(ok);
   });
 
   it("accepts the amount limits", () => {
@@ -67,5 +83,20 @@ describe("isTicket", () => {
     expect(isTicket({ ...ticket, number: "1" })).toBe(false);
     expect(isTicket({ ...ticket, createdAt: "nope" })).toBe(false);
     expect(isTicket({ ...ticket, id: "" })).toBe(false);
+  });
+});
+
+describe("withDrawDay", () => {
+  it("upgrades tickets saved before the day was stored", () => {
+    const saved = { id: "1", draw: "nino", year: 2027, number: "00048", amountCents: 2000, note: "", createdAt: "2026-12-01T10:00:00Z" };
+    expect(isTicket(saved)).toBe(false);
+    const upgraded = withDrawDay(saved);
+    expect(upgraded).toMatchObject({ date: "2027-01-06" });
+    expect(isTicket(upgraded)).toBe(true);
+  });
+
+  it("leaves anything else alone", () => {
+    expect(withDrawDay(null)).toBeNull();
+    expect(withDrawDay({ draw: "x", year: 2027 })).toEqual({ draw: "x", year: 2027 });
   });
 });

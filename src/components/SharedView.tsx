@@ -12,7 +12,7 @@ import { ScreenSkeleton } from "./Skeleton";
 import { SummaryCard } from "./SummaryCard";
 import { TicketList } from "./TicketList";
 import { useNow } from "./useNow";
-import { chooseDraw, useSeason } from "./useSeason";
+import { useSeason } from "./useSeason";
 
 function subscribeToHash(onChange: () => void): () => void {
   window.addEventListener("hashchange", onChange);
@@ -40,8 +40,8 @@ const startOwnList = (
 );
 
 function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
-  const { draw, info, draws, results, waiting } = useSeason(now);
-  const visible = tickets.filter((t) => t.draw === draw && t.year === info.year);
+  const season = useSeason(now, tickets);
+  const { info, visible, results, waiting } = season;
   const numbers = useMemo(() => new Set(visible.map((ticket) => ticket.number)), [visible]);
 
   return (
@@ -50,7 +50,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
         <span>Estás viendo los números que alguien ha compartido contigo.</span>
         <Link href="/">Empezar mi propia lista</Link>
       </div>
-      <DrawTabs draws={draws} selected={draw} onSelect={chooseDraw} />
+      <DrawTabs {...season} now={now} />
       <div className="tablero tablero-inicio">
         <div className="zona-resumen">
           <SummaryCard info={info} now={now} results={results} waiting={waiting} tickets={visible} />
@@ -63,6 +63,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
         <TicketList
           title="Números compartidos"
           tickets={visible}
+          decimoCents={info.decimoCents}
           results={results}
           waiting={waiting}
           winnersFirst
@@ -74,7 +75,7 @@ function SharedList({ now, tickets }: { now: number; tickets: Ticket[] }) {
           }
         />
         <div className="zona-lateral">
-          <MainPrizes draw={draw} results={results} waiting={waiting} ownNumbers={numbers} />
+          <MainPrizes info={info} results={results} waiting={waiting} ownNumbers={numbers} />
         </div>
       </div>
     </Reveal>

@@ -2,6 +2,9 @@ import type { DrawId } from "@/lib/domain/types";
 
 import { normalizeTicketNumber } from "./numbers";
 
+/** This source only covers the two big draws. */
+type SeasonDrawId = Exclude<DrawId, "nacional">;
+
 /** A full billete is 10 décimos and amounts are euros: euros/billete * 10 = cents/décimo. */
 const CENTS_PER_DECIMO_PER_BILLETE_EURO = 10;
 const FETCH_TIMEOUT_MS = 8000;
@@ -27,8 +30,8 @@ export interface SourceNumbersResponse {
 
 /** Every method resolves to null on any failure; none of them throws. */
 export interface ResultsSource {
-  fetchStatus(draw: DrawId): Promise<SourceStatus | null>;
-  fetchNumbers(draw: DrawId): Promise<SourceNumbersResponse | null>;
+  fetchStatus(draw: SeasonDrawId): Promise<SourceStatus | null>;
+  fetchNumbers(draw: SeasonDrawId): Promise<SourceNumbersResponse | null>;
 }
 
 function toInteger(value: unknown): number | null {
@@ -68,7 +71,7 @@ export function parseNumbersFile(json: unknown): SourceNumbers | null {
   return { year: toInteger(json.year), prizesPerDecimoCents };
 }
 
-const FILE_PREFIX: Record<DrawId, string> = {
+const FILE_PREFIX: Record<SeasonDrawId, string> = {
   navidad: "LoteriaNavidad",
   nino: "LoteriaElNino",
 };

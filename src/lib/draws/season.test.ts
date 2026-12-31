@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getDrawInfo, getSeasonDraws, isDrawId } from "./season";
+import { getDrawInfo, findDraw, getDraws, isSeasonDrawId } from "./season";
 
 describe("getDrawInfo", () => {
   it("uses the previous season on 31 January", () => {
@@ -31,17 +31,52 @@ describe("getDrawInfo", () => {
   });
 
   it("returns Spanish labels", () => {
-    const [navidad, nino] = getSeasonDraws(new Date("2026-11-29T10:00:00Z"));
-    expect(navidad.label).toBe("Lotería de Navidad");
-    expect(nino.label).toBe("Sorteo de El Niño");
+    const draws = getDraws(new Date("2026-11-29T10:00:00Z"));
+    const [navidad, nino] = ["navidad", "nino"].map((id) => draws.find(({ draw }) => draw === id));
+    expect(navidad?.label).toBe("Lotería de Navidad");
+    expect(nino?.label).toBe("Sorteo de El Niño");
   });
 });
 
-describe("isDrawId", () => {
+describe("getDraws", () => {
+  const draws = getDraws(new Date("2026-12-31T10:00:00Z"));
+  const dates = draws.map(({ date }) => date);
+
+  it("puts every draw in order, one per day", () => {
+    expect(dates).toEqual([...new Set(dates)].sort());
+    expect(dates).toContain("2026-12-22");
+    expect(dates).toContain("2027-01-06");
+  });
+
+  it("skips the Saturdays without a draw and has the specials that are not on one", () => {
+    expect(dates).not.toContain("2027-01-02");
+    expect(dates).not.toContain("2027-02-13");
+    expect(draws.find(({ date }) => date === "2027-02-14")).toMatchObject({ decimoCents: 1500 });
+  });
+
+  it("knows the price and the hour of each one", () => {
+    expect(draws.find(({ date }) => date === "2026-12-31")).toMatchObject({
+      decimoCents: 300,
+      drawDate: "2026-12-31T19:00:00+01:00",
+    });
+    expect(draws.find(({ date }) => date === "2027-01-30")?.decimoCents).toBe(600);
+  });
+
+  it("uses summer time when it applies", () => {
+    expect(findDraw("2026-10-08")?.drawDate).toBe("2026-10-08T21:00:00+02:00");
+  });
+
+  it("only finds draws that exist", () => {
+    expect(findDraw("2027-01-02")).toBeNull();
+    expect(findDraw("nacional")).toBeNull();
+  });
+});
+
+describe("isSeasonDrawId", () => {
   it("accepts only known draws", () => {
-    expect(isDrawId("navidad")).toBe(true);
-    expect(isDrawId("nino")).toBe(true);
-    expect(isDrawId("Navidad")).toBe(false);
-    expect(isDrawId("constructor")).toBe(false);
+    expect(isSeasonDrawId("navidad")).toBe(true);
+    expect(isSeasonDrawId("nino")).toBe(true);
+    expect(isSeasonDrawId("Navidad")).toBe(false);
+    expect(isSeasonDrawId("constructor")).toBe(false);
   });
 });

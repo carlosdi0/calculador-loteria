@@ -1,16 +1,17 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useDrawResults } from "@/hooks/useDrawResults";
 import type { DrawResultsState } from "@/lib/contracts";
-import type { DrawId, DrawInfo } from "@/lib/domain/types";
-import { getDrawInfo, getSeasonDraws } from "@/lib/draws/season";
+import type { DrawInfo, Ticket } from "@/lib/domain/types";
+import { pickDefaultDraw, pickTabs } from "@/lib/draws/pick";
+import { drawParam, getDrawInfo, getDraws } from "@/lib/draws/season";
 
-const DAY_MS = 86_400_000;
 export const DEMO_YEAR = 2025;
+export const DEMO_DATE = `${DEMO_YEAR}-12-22`;
 
-// The draw picked in the tabs is kept while moving between screens.
-let chosen: DrawId | null = null;
+// The day of the draw that was picked. It is kept while moving between screens.
+let chosen: string | null = null;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -18,41 +19,52 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function chooseDraw(draw: DrawId): void {
-  chosen = draw;
+export function chooseDraw(date: string): void {
+  chosen = date;
   for (const listener of listeners) listener();
 }
 
-function defaultDraw(now: number): DrawId {
-  const christmas = Date.parse(getDrawInfo("navidad", new Date(now)).drawDate);
-  return now > christmas + 2 * DAY_MS ? "nino" : "navidad";
-}
-
 export interface Season {
-  draw: DrawId;
   info: DrawInfo;
-  /** Both draws of the season, for the tabs. */
+  /** Every draw that can be picked, oldest first. */
   draws: DrawInfo[];
+  /** The few that are always at hand. */
+  tabs: DrawInfo[];
+  /** Numbers written down for the draw on screen. */
+  visible: Ticket[];
+  /** How many numbers there are for each day. */
+  counts: ReadonlyMap<string, number>;
   results: DrawResultsState;
   /** The draw has started and its first results are on their way. */
   waiting: boolean;
 }
 
-/** The draw on screen and its results. `demo` serves the bundled Navidad 2025 results. */
-export function useSeason(now: number, demo = false): Season {
+/** The draw on screen, its numbers and its results. `demo` serves the bundled Navidad 2025 results. */
+export function useSeason(now: number, tickets: Ticket[], demo = false): Season {
   const picked = useSyncExternalStore(
     subscribe,
     () => chosen,
     () => null,
   );
-  const draw: DrawId = demo ? "navidad" : (picked ?? defaultDraw(now));
-  const info = getDrawInfo(draw, new Date(now));
-  const results = useDrawResults(draw, { demo });
+  const draws = useMemo(() => getDraws(new Date(now)), [now]);
+  const counts = useMemo(() => {
+    const byDate = new Map<string, number>();
+    for (const { date } of tickets) byDate.set(date, (byDate.get(date) ?? 0) + 1);
+    return byDate;
+  }, [tickets]);
+
+  const tabs = useMemo(() => pickTabs(draws, counts, now), [draws, counts, now]);
+  const current = draws.find(({ date }) => date === picked) ?? pickDefaultDraw(draws, counts, now);
+  const info = demo ? { ...getDrawInfo("navidad", new Date(now)), year: DEMO_YEAR, date: DEMO_DATE } : current;
+  const visible = useMemo(() => tickets.filter(({ date }) => date === info.date), [tickets, info.date]);
+  const results = useDrawResults(drawParam(info), { demo });
 
   return {
-    draw,
-    info: demo ? { ...info, year: DEMO_YEAR } : info,
-    draws: getSeasonDraws(new Date(now)),
+    info,
+    draws,
+    tabs,
+    visible,
+    counts,
     results,
     waiting: results.loading && (demo || now >= Date.parse(info.drawDate)),
   };

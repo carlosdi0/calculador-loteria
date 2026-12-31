@@ -15,7 +15,7 @@ export function Footer() {
     <footer className="pie">
       <div className="pie-dentro">
         <p>
-          Los resultados vienen de una fuente no oficial y son orientativos: comprueba siempre tu décimo en{" "}
+          Los resultados vienen de fuentes no oficiales y son orientativos: comprueba siempre tu décimo en{" "}
           <OfficialLink /> antes de cobrarlo.
         </p>
         <p>

@@ -8,12 +8,12 @@ import "./globals.css";
 const appFont = Figtree({ subsets: ["latin"], variable: "--fuente-app", display: "swap" });
 
 const DESCRIPTION =
-  "Apunta tus décimos y participaciones de la Lotería de Navidad y de El Niño. El día del sorteo te decimos cuánto has ganado y lo que se queda Hacienda. Gratis y sin registrarte.";
+  "Apunta tus décimos y participaciones de Navidad, El Niño y los sorteos de Lotería Nacional de jueves y sábado. El día del sorteo te decimos cuánto has ganado y lo que se queda Hacienda. Gratis y sin registrarte.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${APP_NAME} de Navidad y El Niño`,
+    default: `${APP_NAME} Nacional, Navidad y El Niño`,
     template: `%s · ${APP_NAME}`,
   },
   description: DESCRIPTION,
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_ES",
     siteName: APP_NAME,
-    title: `${APP_NAME} de Navidad y El Niño`,
+    title: `${APP_NAME} Nacional, Navidad y El Niño`,
     description: DESCRIPTION,
   },
   twitter: { card: "summary_large_image" },
