@@ -19,9 +19,13 @@ async function fetchPage(url: string): Promise<Page> {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (response.status === 404) return { state: "missing" };
-    if (!response.ok) return { state: "failed" };
+    if (!response.ok) {
+      console.error(`[national] ${url}: HTTP ${response.status}`, { server: response.headers.get("server") });
+      return { state: "failed" };
+    }
     return { state: "ok", html: await response.text() };
-  } catch {
+  } catch (error) {
+    console.error(`[national] ${url}: unreachable`, error);
     return { state: "failed" };
   }
 }
