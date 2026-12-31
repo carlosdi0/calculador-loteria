@@ -45,6 +45,14 @@ export default function PrivacyPage() {
       </section>
 
       <section className="tarjeta texto-largo">
+        <h2>Si escaneas un décimo</h2>
+        <p>
+          La cámara solo se enciende mientras escaneas, y el número se lee en tu propio dispositivo.{" "}
+          <strong>La imagen no se envía ni se guarda</strong>, tampoco si eliges una foto.
+        </p>
+      </section>
+
+      <section className="tarjeta texto-largo">
         <h2>Cómo comprobamos los premios</h2>
         <p>
           Tu navegador descarga la lista completa de premios y la compara con tus números en tu propio dispositivo.

@@ -86,6 +86,17 @@ hora y el precio del décimo. SELAE los publica por trimestres, así que **hay q
 ampliar ese fichero cada tres meses**. Ahora llega hasta el **31 de marzo de
 2027**.
 
+## Escáner de décimos
+
+Lee la línea de números de la parte de abajo del décimo (`5001703012>0…`), que
+lleva dentro el número y qué sorteo del año es. El formato no está documentado:
+se dedujo de **un décimo real de El Niño**, así que conviene probarlo con otros
+(`src/lib/scan/code.ts`). La persona confirma siempre antes de añadir.
+
+Todo ocurre en el dispositivo con [Tesseract](https://github.com/naptha/tesseract.js).
+`scripts/copy-ocr.mjs` copia sus ficheros a `public/ocr` antes de `npm run dev` y
+`npm run build`; el navegador descarga unos 4 MB la primera vez que se escanea.
+
 ## Fuente de premios
 
 ### Navidad y El Niño

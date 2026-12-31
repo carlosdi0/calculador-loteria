@@ -1,6 +1,6 @@
 import { DECIMO_CENTS, type DrawId, type DrawInfo } from "@/lib/domain/types";
 
-import { NATIONAL_DRAWS, getNationalDraw } from "./calendar";
+import { CALENDAR_END, FIRST_DAY, FIRST_SEQUENCE, NATIONAL_DRAWS, getNationalDraw } from "./calendar";
 import { madridDay } from "./madrid";
 
 type SeasonDrawId = Exclude<DrawId, "nacional">;
@@ -59,4 +59,20 @@ export function drawParam(info: Pick<DrawInfo, "draw" | "date">): string {
 /** Null when there is no such draw. */
 export function findDraw(param: string, now: Date = new Date()): DrawInfo | null {
   return isSeasonDrawId(param) ? getDrawInfo(param, now) : getNationalDraw(param);
+}
+
+/**
+ * Day of a draw from its number within the year ("1/27" on El Niño of 2027).
+ * Null when the calendar does not reach it.
+ */
+export function findDayBySequence(sequence: number, yearDigit: number): string | null {
+  const national = NATIONAL_DRAWS.map(({ date }) => date);
+  const year = [...new Set(national.map((date) => date.slice(0, 4)))].find((value) => value.endsWith(String(yearDigit)));
+  if (!year) return null;
+  const season = [seasonDrawDay("nino", Number(year)), seasonDrawDay("navidad", Number(year))].filter(
+    (date) => date >= FIRST_DAY && date <= CALENDAR_END,
+  );
+  const days = [...national.filter((date) => date.startsWith(year)), ...season].sort();
+  const first = FIRST_DAY.startsWith(year) ? FIRST_SEQUENCE : 1;
+  return days[sequence - first] ?? null;
 }
