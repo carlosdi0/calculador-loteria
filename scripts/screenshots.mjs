@@ -1,5 +1,5 @@
 // Usage: node scripts/screenshots.mjs <outDir>
-// Covers every route: / (home), /numeros (add and edit), /cuenta (account and sharing),
+// Covers every route: / (home), the draw picker, /numeros (add and edit), /cuenta (account and sharing),
 // /compartido and /privacidad, in a phone and a desktop viewport.
 // Needs a server on BASE_URL (default :3121) and, for the login dialog, a
 // second one on CLOUD_URL (default :3122) started with NEXT_PUBLIC_ACCOUNTS_ENABLED=true (account routes are faked).
@@ -124,6 +124,33 @@ async function mainFlow(browser, viewport) {
   await page.context().close();
 }
 
+const pickerRow = (page, text) => page.locator(".sorteos li button", { hasText: text });
+
+/** Another draw: picking it, its own décimo price and, once held, its prizes by ending. */
+async function drawsFlow(browser, viewport) {
+  const page = await newPage(browser, viewport, BASE_URL);
+  await page.goto("/numeros");
+  await page.getByRole("button", { name: "Otros sorteos" }).click();
+  await expectVisible(page.getByRole("heading", { name: "Elige el sorteo" }), "draw picker");
+  await shot(page, viewport, "m1-picker");
+  await page.getByLabel("Ya celebrados").check({ force: true });
+  await shot(page, viewport, "m2-picker-held");
+  await pickerRow(page, "Décimo a 3 €").first().click();
+  await expectVisible(page.getByRole("heading", { name: /Apuntados para el jueves/ }), "Thursday list");
+
+  await openAddForm(page);
+  await expectVisible(page.getByText("Décimo a 3 €"), "price of the Thursday draw in the form");
+  await addTicket(page, { number: "12345" });
+  await expectVisible(page.locator(".juegas", { hasText: "1 décimo · 3 €" }), "a décimo of 3 €");
+
+  await page.goto("/");
+  await expectVisible(page.locator(".numero", { hasText: "12345" }).or(page.getByRole("button", { name: /^Jueves/ })), "home");
+  await page.getByRole("button", { name: /^Jueves/ }).first().click();
+  await expectVisible(page.getByText("Últimas 2 cifras"), "prizes by ending");
+  await shot(page, viewport, "m3-thursday-results");
+  await page.context().close();
+}
+
 async function loginFlow(browser, viewport) {
   const page = await newPage(browser, viewport, CLOUD_URL);
   await installFakeBackend(page.context(), { signedIn: false });
@@ -162,17 +189,20 @@ const FAKE_SESSION = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-function currentSeasonYear() {
+/** The next big draw: the app opens with it when it has numbers. */
+function nextBigDraw() {
   const now = new Date();
-  return now.getMonth() >= 1 ? now.getFullYear() : now.getFullYear() - 1;
+  const year = now.getFullYear();
+  if (now < new Date(`${year}-01-06T11:00:00Z`)) return { draw: "nino", year, date: `${year}-01-06` };
+  if (now < new Date(`${year}-12-22T08:00:00Z`)) return { draw: "navidad", year, date: `${year}-12-22` };
+  return { draw: "nino", year: year + 1, date: `${year + 1}-01-06` };
 }
 
 function fakeTickets() {
-  const year = currentSeasonYear();
+  const draw = nextBigDraw();
   const ticket = (n, number, amountCents, note) => ({
     id: `00000000-0000-4000-8000-00000000010${n}`,
-    draw: "navidad",
-    year,
+    ...draw,
     number,
     amountCents,
     note,
@@ -298,12 +328,13 @@ async function noCloudCheck(browser) {
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
-  for (const viewport of VIEWPORTS) {
-    await mainFlow(browser, viewport);
-    await loginFlow(browser, viewport);
-    await signedInFlow(browser, viewport);
-    await sharedFlow(browser, viewport);
-  }
+  const flows = [mainFlow, drawsFlow, loginFlow, signedInFlow, sharedFlow];
+  // Every flow has its own browser context, so the two viewports can go at once.
+  await Promise.all(
+    VIEWPORTS.map(async (viewport) => {
+      for (const flow of flows) await flow(browser, viewport);
+    }),
+  );
   await noCloudCheck(browser);
 } finally {
   await browser.close();
