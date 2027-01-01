@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { DrawInfo } from "@/lib/domain/types";
 import { formatEuros } from "@/lib/draws/format";
-import { isSpecialDraw } from "@/lib/draws/calendar";
+import { getDrawKind, isSpecialDraw, type DrawKind } from "@/lib/draws/calendar";
 import { formatDate, formatShortDate, shortDrawName } from "./display";
 import { Sheet } from "./Sheet";
 import { chooseDraw, type Season } from "./useSeason";
@@ -35,11 +35,20 @@ function DrawOption({ draw, count, selected, onPick }: { draw: DrawInfo; count: 
 
 type Side = "upcoming" | "held";
 
+const KINDS: readonly (readonly [DrawKind | "all", string])[] = [
+  ["all", "Todos"],
+  ["thursday", "Jueves"],
+  ["saturday", "Sábados"],
+  ["special", "Especiales"],
+];
+
 function DrawPicker({ info, draws, counts, now, onDone }: Pick<Props, "info" | "draws" | "counts" | "now"> & { onDone(): void }) {
   const isHeld = (draw: DrawInfo) => Date.parse(draw.drawDate) <= now;
   const [side, setSide] = useState<Side>(isHeld(info) ? "held" : "upcoming");
+  const [kind, setKind] = useState<DrawKind | "all">("all");
+  const ofKind = draws.filter((draw) => kind === "all" || getDrawKind(draw) === kind);
   // The nearest draw first on both sides.
-  const list = side === "held" ? draws.filter(isHeld).reverse() : draws.filter((draw) => !isHeld(draw));
+  const list = side === "held" ? ofKind.filter(isHeld).reverse() : ofKind.filter((draw) => !isHeld(draw));
 
   return (
     <div className="sorteos">
@@ -60,6 +69,16 @@ function DrawPicker({ info, draws, counts, now, onDone }: Pick<Props, "info" | "
           ))}
         </div>
       </fieldset>
+      <fieldset className="segmentado-grupo filtros">
+        <legend className="solo-lectores">Tipo de sorteo</legend>
+        {KINDS.map(([value, text]) => (
+          <label key={value}>
+            <input type="radio" name="sorteos-tipo" checked={kind === value} onChange={() => setKind(value)} />
+            <span>{text}</span>
+          </label>
+        ))}
+      </fieldset>
+      {list.length === 0 && <p className="ayuda">No hay sorteos de este tipo.</p>}
       <ul>
         {list.map((draw) => (
           <DrawOption

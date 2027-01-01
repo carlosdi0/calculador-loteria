@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getDrawKind } from "./calendar";
 
 import { getDrawInfo, findDraw, getDraws, isSeasonDrawId } from "./season";
 
@@ -69,6 +70,20 @@ describe("getDraws", () => {
   it("only finds draws that exist", () => {
     expect(findDraw("2027-01-02")).toBeNull();
     expect(findDraw("nacional")).toBeNull();
+  });
+});
+
+describe("getDrawKind", () => {
+  it.each([
+    ["2027-01-07", "thursday"],
+    ["2027-01-30", "saturday"],
+    ["2027-01-16", "special"],
+    ["2027-02-14", "special"],
+    ["2027-01-06", "special"],
+    ["2026-12-22", "special"],
+  ])("%s is a %s draw", (date, kind) => {
+    const draw = getDraws(new Date("2026-12-31T10:00:00Z")).find((candidate) => candidate.date === date);
+    expect(draw && getDrawKind(draw)).toBe(kind);
   });
 });
 

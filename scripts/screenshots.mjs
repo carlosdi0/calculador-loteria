@@ -133,6 +133,11 @@ async function drawsFlow(browser, viewport) {
   await page.getByRole("button", { name: "Otros sorteos" }).click();
   await expectVisible(page.getByRole("heading", { name: "Elige el sorteo" }), "draw picker");
   await shot(page, viewport, "m1-picker");
+  await page.getByLabel("Especiales").check({ force: true });
+  await expectVisible(pickerRow(page, "Sorteo de El Niño").or(pickerRow(page, /Extraordinario/)).first(), "special draws");
+  if (await pickerRow(page, "Décimo a 3 €").count()) throw new Error("a Thursday draw among the specials");
+  await shot(page, viewport, "m1b-picker-specials");
+  await page.getByLabel("Todos").check({ force: true });
   await page.getByLabel("Ya celebrados").check({ force: true });
   await shot(page, viewport, "m2-picker-held");
   await pickerRow(page, "Décimo a 3 €").first().click();
