@@ -120,6 +120,14 @@ export function isSpecialDraw(info: Pick<DrawInfo, "draw" | "date">): boolean {
   return info.draw !== "nacional" || info.date in SPECIALS;
 }
 
+export type DrawKind = "thursday" | "saturday" | "special";
+
+/** Navidad and El Niño count as specials, and so does a special held on a Saturday. */
+export function getDrawKind(info: Pick<DrawInfo, "draw" | "date">): DrawKind {
+  if (isSpecialDraw(info)) return "special";
+  return new Date(`${info.date}T00:00:00Z`).getUTCDay() === THURSDAY_INDEX ? "thursday" : "saturday";
+}
+
 /** Null when we do not know yet everything the draw pays. */
 export function getPrizeTable(date: string): PrizeTable | null {
   return programmeOf(date)?.table ?? null;

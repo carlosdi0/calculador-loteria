@@ -526,6 +526,63 @@ button,
   margin-bottom: 18px;
 }
 
+/* As tall as its dialog allows even with a short list, so the filters stay under the finger */
+.sorteos {
+  min-height: calc(100dvh - 80px);
+}
+
+@media (max-width: 999px) {
+  .sorteos {
+    min-height: calc(100dvh - 72px - env(safe-area-inset-bottom));
+  }
+}
+
+.sorteos .filtros {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.sorteos .filtros label {
+  position: relative;
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.filtros input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.filtros span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  color: var(--suave);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.filtros input:checked + span {
+  border-color: var(--seleccion);
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+.filtros input:focus-visible + span {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
 .sorteos ul {
   display: grid;
   gap: 6px;
